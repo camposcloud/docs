@@ -1,0 +1,9 @@
+---
+title: '/v1/databases/{databaseId}/logs'
+description: 'This endpoint streams the console of a database in real time, read-only.'
+openapi: 'GET /v1/databases/{databaseId}/logs'
+---
+
+<Warning>
+  At most 5 streams can be open at the same time per account, and at most 20 new connections can be opened per minute.
+</Warning>

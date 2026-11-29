@@ -3559,6 +3559,701 @@
           }
         }
       }
+    },
+    "/v1/runtimes": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "description": "The runtimes an application can run on and the versions of each, as the dashboard offers them. Use `key` as `runtimeEnvironment` and a version's `id` as `runtimeVersion` in [`POST /v1/apps/{appId}/update`](/api-reference/endpoint/v1/applications/update).",
+        "responses": {
+          "200": {
+            "description": "The runtimes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "runtimes"
+                  ],
+                  "properties": {
+                    "runtimes": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Runtime"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/apps/{appId}/metrics": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "description": "Memory, CPU, network and whether the application was up, over the last `hours`: the same series the dashboard's charts show. The owner, the owner of its team and its members can read it.",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the application.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "hours",
+            "in": "query",
+            "description": "How many hours back, from 1 to 720 (30 days). The series is averaged into steps so that it never has more than 288 points.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720,
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The series.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricSeries"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/apps/{appId}/deploys/{deployId}/log": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "description": "The build log of one GitHub deploy (its `_id` in `githubDeploys`). While a zero-downtime deploy is running, the output so far (`live: true`). On team applications it requires the permission to see the application's logs.",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the application.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "deployId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the deploy (`githubDeploys[]._id`).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The log.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deployId",
+                    "status",
+                    "live",
+                    "log"
+                  ],
+                  "properties": {
+                    "deployId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "phase": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "strategy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fallback": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "live": {
+                      "type": "boolean"
+                    },
+                    "log": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/apps/{appId}/redeploy": {
+      "post": {
+        "tags": [
+          "Applications"
+        ],
+        "description": "Deploys the latest commit of the linked branch again, like the dashboard's redeploy button. The application needs a linked GitHub repository and its owner an active plan. On team applications it requires `canDeployApplication`.",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the application.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The deploy was queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deploy": {
+                      "$ref": "#/components/schemas/GithubDeploy"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "description": "The owner has no active plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It cannot be done in the current state (see `error` and `code`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/apps/{appId}/rollback": {
+      "post": {
+        "tags": [
+          "Applications"
+        ],
+        "description": "Goes back to the previous version, which zero-downtime deploys keep stopped on the server for a while after each deploy. It pauses the automatic deploys until they are resumed in the dashboard. Answers `409` with `code: \"no_standby\"` when no previous version is kept, and `code: \"unavailable\"` when zero-downtime deploys are not offered. On team applications it requires `canDeployApplication`.",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the application.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The rollback was queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deploy": {
+                      "$ref": "#/components/schemas/GithubDeploy"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "description": "The owner has no active plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It cannot be done in the current state (see `error` and `code`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/databases/{databaseId}/metrics": {
+      "get": {
+        "tags": [
+          "Databases"
+        ],
+        "description": "Memory, CPU, whether it was up and the database's own counters (connections, queries, size), over the last `hours`.",
+        "parameters": [
+          {
+            "name": "databaseId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the database.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "hours",
+            "in": "query",
+            "description": "How many hours back, from 1 to 720 (30 days). The series is averaged into steps so that it never has more than 288 points.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720,
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The series.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricSeries"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/databases/{databaseId}/insights": {
+      "get": {
+        "tags": [
+          "Databases"
+        ],
+        "description": "What the database says about itself: connections and their limit, queries and their time, size of the data and its largest tables. An answer from the last minute is given again instead of asking the database once more, so this endpoint never runs commands in the container more often than the dashboard.",
+        "parameters": [
+          {
+            "name": "databaseId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the database.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The numbers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseInsights"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/databases/{databaseId}/logs": {
+      "get": {
+        "tags": [
+          "Databases"
+        ],
+        "description": "Streams the console of a database in real time, **read-only**, with the same events as [`GET /v1/apps/{appId}/logs`](/api-reference/endpoint/v1/applications/logs) (`ready`, `clear`, `log`, `status`, `end`). The owner can open it, and team members with `canSeeDatabaseCredentials`: the console of a database shows users, connections and sometimes queries.",
+        "parameters": [
+          {
+            "name": "databaseId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the database.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "tail",
+            "in": "query",
+            "description": "How many recent lines to send before following live (0 to 500).",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 500,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stream (`text/event-stream`).",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/teams/{teamId}/members/{memberId}/role": {
+      "put": {
+        "tags": [
+          "Teams"
+        ],
+        "description": "Gives a member one of the team's roles (its permissions become theirs), or takes the role away with `roleId: null` (the permissions stay as they are). Requires being the owner or having `canManageMembers`.",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the team.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "memberId",
+            "in": "path",
+            "required": true,
+            "description": "User ID of the member.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "roleId"
+                ],
+                "properties": {
+                  "roleId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "ID of a role of the team, or `null`."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Role updated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5548,6 +6243,259 @@
           },
           "permissions": {
             "$ref": "#/components/schemas/TeamPermissions"
+          }
+        }
+      },
+      "MetricPoint": {
+        "type": "object",
+        "description": "One step of a series: averages and peaks of the readings taken in it. Fields a resource does not have (database counters on an application) are absent.",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the step."
+          },
+          "memoryBytes": {
+            "type": "number",
+            "description": "Average memory in use."
+          },
+          "reservedBytes": {
+            "type": "number",
+            "description": "Memory reserved for it (its limit)."
+          },
+          "cpuPercent": {
+            "type": "number",
+            "description": "Average CPU use, in percent."
+          },
+          "online": {
+            "type": "boolean",
+            "description": "Whether it was up in any reading of the step."
+          },
+          "upShare": {
+            "type": "number",
+            "description": "Share of the readings in which it was up, 0 to 1."
+          },
+          "networkRxBytes": {
+            "type": "number"
+          },
+          "networkTxBytes": {
+            "type": "number"
+          },
+          "diskBytes": {
+            "type": "number"
+          },
+          "connections": {
+            "type": "number",
+            "description": "Databases: open connections."
+          },
+          "maxConnections": {
+            "type": "number",
+            "description": "Databases: connection limit."
+          },
+          "queries": {
+            "type": "number",
+            "description": "Databases: queries counted since it started."
+          },
+          "dataBytes": {
+            "type": "number",
+            "description": "Databases: size of the data."
+          },
+          "queryMs": {
+            "type": "number"
+          },
+          "queryCount": {
+            "type": "number"
+          }
+        }
+      },
+      "MetricSeries": {
+        "type": "object",
+        "required": [
+          "stepMs",
+          "points"
+        ],
+        "properties": {
+          "stepMs": {
+            "type": "integer",
+            "description": "Length of each step, in milliseconds."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricPoint"
+            }
+          }
+        }
+      },
+      "DatabaseInsights": {
+        "type": "object",
+        "required": [
+          "insights",
+          "live"
+        ],
+        "properties": {
+          "live": {
+            "type": "boolean",
+            "description": "`true` when the answer is from the last minute; `false` when the database could not be asked and this is the last answer kept."
+          },
+          "insights": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "`null` until the database has answered once.",
+            "properties": {
+              "engine": {
+                "type": "string"
+              },
+              "connections": {
+                "type": "integer"
+              },
+              "maxConnections": {
+                "type": "integer"
+              },
+              "queries": {
+                "type": "integer"
+              },
+              "queryTime": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "totalMs": {
+                    "type": "number"
+                  },
+                  "count": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "dataBytes": {
+                "type": "number"
+              },
+              "tables": {
+                "type": "array",
+                "description": "The largest tables or collections (up to 50).",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "bytes": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "rows": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "at": {
+                "type": "integer",
+                "description": "When it was read (Unix time in milliseconds)."
+              }
+            }
+          }
+        }
+      },
+      "Runtime": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "versions"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Value for `runtimeEnvironment`.",
+            "examples": [
+              "nodejs"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "examples": [
+              "Node.js"
+            ]
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "recommended"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Value for `runtimeVersion`."
+                },
+                "label": {
+                  "type": "string",
+                  "examples": [
+                    "22"
+                  ]
+                },
+                "recommended": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "GithubDeploy": {
+        "type": "object",
+        "description": "One deploy from GitHub, as listed in `githubDeploys` of an application.",
+        "properties": {
+          "_id": {
+            "type": "string"
+          },
+          "commitId": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "success",
+              "failed",
+              "skipped"
+            ]
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "push",
+              "manual",
+              "rollback"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "recreate",
+              "zero-downtime"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }
