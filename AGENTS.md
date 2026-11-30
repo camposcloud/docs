@@ -22,4 +22,4 @@ Documentação pública da Campos Cloud (docs.camposcloud.com), feita com Mintli
   estão rodando mostram a mudança na hora. Não criar worktrees. Nunca commitar na `main`.
 - Um assunto por branch.
 - Antes de subir: `mint broken-links` e uma olhada na prévia.
-- Push da branch → PR para `main` (rascunho enquanto não estiver pronto) → revisão (`/code-review`) → correções. **Quem faz o merge na `main` é o Vitor**; agentes nunca fazem merge, push na `main` nem force-push.
+- Push da branch → PR para `main` (rascunho enquanto não estiver pronto) → revisão (`/code-review`) → correções. O Codex pode fazer o merge pelo PR quando o Vitor autorizar. Push direto na `main` e force-push continuam proibidos.
