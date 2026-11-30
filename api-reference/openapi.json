@@ -4254,6 +4254,517 @@
           }
         }
       }
+    },
+    "/v1/databases/{databaseId}/backups": {
+      "get": {
+        "tags": [
+          "Databases"
+        ],
+        "description": "Lists the backups of a database, newest first, and what is being done to it right now. For team databases the `canManageDatabaseBackup` permission is required.",
+        "parameters": [
+          {
+            "name": "databaseId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the database.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The backups.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseBackupList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "For team databases, the `canManageDatabaseBackup` permission is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "You do not have permission to perform this action on this database."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Database (or backup) not found, or not yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Banco de dados não encontrado.",
+                  "code": "DATABASE_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Databases"
+        ],
+        "description": "Starts a manual backup. It runs in the background: the answer is the backup with `status: pending`; list the backups to follow it. The database keeps running meanwhile.\n\nA database holds up to 4 manual backups (failed ones do not count). A copy over 5 GB gzipped fails. The database must have the status `active` and its owner an active plan.\n\nA database may ask for up to 10 manual backups a day, deleted ones included.",
+        "parameters": [
+          {
+            "name": "databaseId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the database.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The backup started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseBackup"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "You are not allowed to back up the database, or its owner has no active plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "O dono deste banco não tem um plano ativo.",
+                  "code": "PLAN_INACTIVE"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Database (or backup) not found, or not yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Banco de dados não encontrado.",
+                  "code": "DATABASE_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The database already has 4 manual backups, is not ready, or a backup or restore is in progress.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Este banco já tem 4 backups manuais. Apague um para fazer outro.",
+                  "code": "MANUAL_BACKUP_LIMIT"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded, or the database already made 10 manual backups today.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Este banco já fez 10 backups manuais hoje. Tente amanhã.",
+                  "code": "MANUAL_BACKUP_DAILY_LIMIT"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/databases/{databaseId}/backups/{backupId}": {
+      "delete": {
+        "tags": [
+          "Databases"
+        ],
+        "description": "Deletes a manual backup for good. Automatic backups leave on their own and cannot be deleted.",
+        "parameters": [
+          {
+            "name": "databaseId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the database.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "backupId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the backup.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Backup apagado."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The backup is automatic.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Só os backups manuais podem ser apagados; os automáticos saem sozinhos.",
+                  "code": "BACKUP_NOT_MANUAL"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "For team databases, the `canManageDatabaseBackup` permission is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "You do not have permission to perform this action on this database."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Database (or backup) not found, or not yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Banco de dados não encontrado.",
+                  "code": "DATABASE_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The backup is being made or restored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Este backup está em uso agora. Espere terminar para apagar.",
+                  "code": "BACKUP_BUSY"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Too many requests, please try again later"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/databases/{databaseId}/backups/{backupId}/restore": {
+      "post": {
+        "tags": [
+          "Databases"
+        ],
+        "description": "Puts a backup back into its own database, replacing **all** of its current data. It runs in the background; follow it with `restore.status` in the list.\n\nBefore restoring, a backup of the database as it is is taken (`reason: before-restore`), so the restore can be undone; without that copy the restore does not start. The database is offline for a few moments (Redis is stopped and started).\n\nThe body must carry the database's name, exactly, in `confirm`.",
+        "parameters": [
+          {
+            "name": "databaseId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the database.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "backupId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the backup.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "confirm"
+                ],
+                "properties": {
+                  "confirm": {
+                    "type": "string",
+                    "description": "The database's name, exactly.",
+                    "example": "loja"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The restore started.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Restauração iniciada. Antes dela é guardada uma cópia do banco como está, para poder voltar."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`confirm` does not match the database's name, the backup is not `done`, or it is of another kind of database.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Para restaurar, digite o nome do banco exatamente como ele está.",
+                  "code": "RESTORE_NOT_CONFIRMED"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "For team databases, the `canManageDatabaseBackup` permission is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "You do not have permission to perform this action on this database."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Database (or backup) not found, or not yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Banco de dados não encontrado.",
+                  "code": "DATABASE_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A backup or a restore of this database is already in progress.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Já há um backup ou uma restauração deste banco em andamento. Espere terminar.",
+                  "code": "DATABASE_BUSY"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Too many requests, please try again later"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/databases/{databaseId}/backups/{backupId}/download": {
+      "get": {
+        "tags": [
+          "Databases"
+        ],
+        "description": "Gives a link that downloads the backup: the gzipped dump, decrypted. The link works once, for 5 minutes.\n\nDownloading is reading the data: for team databases it needs `canManageDatabaseBackup` and `canSeeDatabaseCredentials`.",
+        "parameters": [
+          {
+            "name": "databaseId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the database.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "backupId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the backup.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseBackupDownload"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The backup is not `done`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Só um backup concluído pode ser baixado.",
+                  "code": "BACKUP_NOT_DONE"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "For team databases, the `canManageDatabaseBackup` permission is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "You do not have permission to perform this action on this database."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Database (or backup) not found, or not yours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Banco de dados não encontrado.",
+                  "code": "DATABASE_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Too many requests, please try again later"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4551,6 +5062,10 @@
             "type": "boolean",
             "description": "Update the settings of databases of the team."
           },
+          "canManageDatabaseBackup": {
+            "type": "boolean",
+            "description": "Make, restore and delete backups of databases of the team. Downloading a backup also needs `canSeeDatabaseCredentials`."
+          },
           "canChangeStatusDatabase": {
             "type": "boolean",
             "description": "Start, stop and restart databases of the team."
@@ -4665,6 +5180,10 @@
             "type": "boolean",
             "description": "Update the settings of databases of the team.",
             "default": false
+          },
+          "canManageDatabaseBackup": {
+            "type": "boolean",
+            "description": "Make, restore and delete backups of databases of the team. Downloading a backup also needs `canSeeDatabaseCredentials`."
           },
           "canChangeStatusDatabase": {
             "type": "boolean",
@@ -6494,6 +7013,198 @@
             ]
           },
           "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "DatabaseBackup": {
+        "type": "object",
+        "description": "A copy of a database's data, made by the database engine itself (mysqldump, pg_dump, mongodump or Redis' RDB), gzipped, encrypted and kept off the server. For PostgreSQL, the backup holds the database created with it (`POSTGRES_DB`); other databases created inside the same instance are not included.",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "description": "ID of the backup."
+          },
+          "databaseInstanceId": {
+            "type": "string",
+            "description": "ID of the database."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "automatic"
+            ],
+            "description": "`manual` backups are made on request and kept until deleted (up to 4 per database). `automatic` ones leave on their own."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "daily",
+              "before-restore"
+            ],
+            "description": "Why it exists: asked for, the daily one (the 7 newest are kept), or the copy taken right before a restore (the 2 newest are kept)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "failed"
+            ]
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "mysql",
+              "postgresql",
+              "mongodb",
+              "redis"
+            ]
+          },
+          "sizeInBytes": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Size of the gzipped dump, which is what a download gives."
+          },
+          "sha256": {
+            "type": "string",
+            "nullable": true,
+            "description": "SHA-256 of the gzipped dump."
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why it failed, when `status` is `failed`."
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "restoredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The last time it was restored into its database."
+          },
+          "restore": {
+            "type": "object",
+            "nullable": true,
+            "description": "The last restore asked for from this backup.",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "done",
+                  "failed"
+                ]
+              },
+              "error": {
+                "type": "string",
+                "nullable": true
+              },
+              "startedAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "finishedAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "errorCode": {
+                "type": "string",
+                "nullable": true,
+                "description": "For example `RESTORE_SAFETY_FAILED`, `RESTORE_FAILED` or `RESTORE_START_FAILED` (the data was restored but the database did not start again)."
+              }
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "A stable code for `error`, such as `BACKUP_TOO_LARGE`, `DATABASE_NOT_RUNNING` or `BACKUP_TIMEOUT`."
+          },
+          "databaseName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The database's name when the backup was made (kept after the database is deleted)."
+          }
+        }
+      },
+      "DatabaseBackupList": {
+        "type": "object",
+        "properties": {
+          "backups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DatabaseBackup"
+            },
+            "description": "The 50 newest, newest first."
+          },
+          "operation": {
+            "type": "object",
+            "nullable": true,
+            "description": "What is being done to the database right now. While it runs, starting, stopping, restarting, changing the settings or credentials of, and deleting the database answer `409`.",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "backup",
+                  "restore"
+                ]
+              },
+              "backupId": {
+                "type": "string"
+              }
+            }
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "manualMax": {
+                "type": "integer",
+                "example": 4
+              },
+              "dailyKept": {
+                "type": "integer",
+                "example": 7
+              }
+            }
+          }
+        }
+      },
+      "DatabaseBackupDownload": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Downloads the backup. It works **once**, for 5 minutes, and needs no token: do not share it."
+          },
+          "path": {
+            "type": "string",
+            "description": "The same link, without the host."
+          },
+          "fileName": {
+            "type": "string",
+            "example": "loja-2026-11-30-0500.sql.gz",
+            "description": "`.sql.gz` (MySQL, PostgreSQL), `.archive.gz` (MongoDB) or `.rdb.gz` (Redis)."
+          },
+          "expiresAt": {
             "type": "string",
             "format": "date-time"
           }

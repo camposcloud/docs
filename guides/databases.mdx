@@ -79,6 +79,23 @@ Put the string in an [environment variable](/guides/deploying-an-application#cha
 - **Power:** [`start`](/api-reference/endpoint/v1/databases/start), [`stop`](/api-reference/endpoint/v1/databases/stop) and [`restart`](/api-reference/endpoint/v1/databases/restart).
 - **Delete:** [`DELETE /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/delete) removes the database and its data. There is no way to undo it.
 
+## Backups
+
+Every database is backed up **once a day**, and the copies of the last 7 days are kept. You can also make up to 4 copies of your own, kept until you delete them. A backup is made by the database itself (`mysqldump`, `pg_dump`, `mongodump`, or Redis' RDB file) while it keeps running, then gzipped, encrypted and stored off the server. Backups do not use your plan's space; each copy can be up to 5 GB gzipped.
+
+- **List them:** [`GET /v1/databases/{databaseId}/backups`](/api-reference/endpoint/v1/databases/backups).
+- **Back up now:** [`POST /v1/databases/{databaseId}/backups`](/api-reference/endpoint/v1/databases/createBackup). It runs in the background; list the backups to see when it is `done`.
+- **Download:** [`GET .../backups/{backupId}/download`](/api-reference/endpoint/v1/databases/downloadBackup) gives a link that works once, for 5 minutes. The file is `.sql.gz` for MySQL and PostgreSQL, `.archive.gz` for MongoDB (open it with `mongorestore --gzip --archive=<file>`) and `.rdb.gz` for Redis.
+- **Restore:** [`POST .../backups/{backupId}/restore`](/api-reference/endpoint/v1/databases/restoreBackup) replaces all the data of the database with the backup's. A copy of the database as it is is taken first, so you can go back to it. Send the database's name in `confirm`.
+
+While a backup or a restore runs, starting, stopping, restarting, changing and deleting the database answer `409`.
+
+<Note>
+  For PostgreSQL, the backup holds the database created with it. Other databases you create inside the same instance are not included.
+</Note>
+
+If the database is deleted, its backups are kept for 7 more days and can still be downloaded from the **Backups** page of the panel.
+
 <Warning>
   When your [plan ends](/guides/why-an-application-stopped#plan-ended), databases are turned off together with your applications and are deleted if the plan is not renewed.
 </Warning>
