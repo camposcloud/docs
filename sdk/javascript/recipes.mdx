@@ -4,8 +4,6 @@ description: 'Ready-made solutions for common tasks with the JavaScript SDK, inc
 icon: 'book-open'
 ---
 
-Each recipe uses only what the SDK and the API really do. Where the SDK is not enough, the recipe calls the API directly and says so.
-
 All of them assume this setup:
 
 ```typescript
@@ -59,18 +57,11 @@ if (app.data.status !== "active") {
 
 ## Change one setting and apply it
 
-`updateApplication` always needs `appName`, `memoryMB`, `runtimeEnvironment` and, by its type, `startupCommand`. Read the current values from `data` and send them back with the one you want to change.
+Pass the setting you want to change to `app.update()`.
 
 ```typescript
 const app = await api.getApplication({ appId: "YOUR_APP_ID" });
-const { name, allocatedMemoryMB, runtimeEnvironment, startupCommand } = app.data;
-
-const updated = await app.update({
-    appName: name,
-    memoryMB: allocatedMemoryMB * 2, // the only change
-    runtimeEnvironment: runtimeEnvironment as "nodejs" | "python",
-    startupCommand,
-});
+const updated = await app.update({ memoryMB: app.data.allocatedMemoryMB * 2 });
 
 if (updated.restartRequired) {
     await app.restart();
@@ -83,7 +74,7 @@ if (updated.restartRequired) {
 
 ## Deploy a new version of the code
 
-Zip your project, send it to the root of the application and restart. Always pass `path`.
+Zip your project, send it to the root of the application and restart. Omit `path` to upload to the root, or pass a directory to target it.
 
 ```typescript
 import fs from "fs";
@@ -111,25 +102,18 @@ The archive leaves out `node_modules`, `.npm`, `.git`, `.cache` and `.bun`. The 
 
 ## List every application
 
-`getApplications` returns only the first 10 personal applications. To go through all of them, call the API with the `page` and `limit` parameters:
+Use `getApplications` and follow `pagination.hasNextPage` to the last page. This example requests the summary view for a list of application names.
 
 ```typescript
-import axios from "axios";
-
-const http = axios.create({
-    baseURL: "https://api.camposcloud.com/v1",
-    headers: { Authorization: `Bearer ${process.env.CAMPOSCLOUD_TOKEN}` },
-});
-
 const everyApplication = [];
 for (let page = 1; ; page++) {
-    const { data } = await http.get("/apps", { params: { page, limit: 10 } });
-    everyApplication.push(...data.applications);
-    if (!data.pagination.hasNextPage) break;
+    const { applications, pagination } = await api.getApplications({ page, limit: 20, view: "summary" });
+    everyApplication.push(...applications);
+    if (!pagination.hasNextPage) break;
 }
 ```
 
-Add `team: "YOUR_TEAM_ID"` to `params` to list the applications of a team. `axios` is already installed with the SDK.
+Add `team: "YOUR_TEAM_ID"` to the options to list a team?s applications.
 
 ## Find out why an application is offline
 
@@ -187,3 +171,81 @@ for (const appId of appIds) {
 ```
 
 Start, stop and restart of applications are only part of the general limit (180 requests per minute), but keep the pause when you change many at once. See [Limits](/api-reference/api-limits).
+
+## Create a PostgreSQL database and build its connection URL
+
+Read the public connection fields from the SDK. Supply the password you used to create the database and keep the URL private. If your deployment is still provisioning, fetch the database again once it is active.
+
+```typescript
+const password = process.env.DB_INITIAL_PASSWORD!;
+const created = await api.createDatabase({
+    type: "postgresql", name: "Main database", memoryMB: 512,
+    username: "app", database: "app", password,
+});
+
+const { connection } = await api.getDatabase({ databaseId: created._id });
+if (connection.port === null || !connection.username || !connection.database) {
+    throw new Error("Connection details are not ready. Try again once the database is active.");
+}
+
+const url = new URL("postgresql://localhost");
+url.hostname = connection.host.includes(":") && !connection.host.startsWith("[")
+    ? `[${connection.host}]`
+    : connection.host;
+url.port = String(connection.port);
+url.username = encodeURIComponent(connection.username);
+url.password = encodeURIComponent(password);
+url.pathname = "/" + encodeURIComponent(connection.database);
+const connectionString = url.toString(); // Pass to your PostgreSQL client.
+```
+
+## Follow an application console
+
+This example reads the frames emitted by the CamposCloud console, prints each log event and exits when you press Ctrl+C or the server ends the stream. See [Live console](/sdk/javascript/client#live-console) for the other event types.
+
+```typescript
+async function followConsole(appId: string) {
+    const controller = new AbortController();
+    const stop = () => controller.abort();
+    process.once("SIGINT", stop);
+
+    try {
+        const stream = await api.getApplicationLogs({ appId, tail: 20, signal: controller.signal });
+        stream.setEncoding("utf8");
+        let pending = "";
+        for await (const chunk of stream) {
+            pending += chunk;
+            const frames = pending.split("\n\n");
+            pending = frames.pop() ?? "";
+            for (const frame of frames) {
+                const lines = frame.split("\n");
+                if (lines.includes("event: end")) return;
+                if (!lines.includes("event: log")) continue;
+                const message = lines.filter((line) => line.startsWith("data:"))
+                    .map((line) => line.slice(5).replace(/^ /, "")).join("\n");
+                process.stdout.write(message + "\n");
+            }
+        }
+    } catch (error) {
+        const canceled = error instanceof Error && ["CanceledError", "AbortError"].includes(error.name);
+        if (!controller.signal.aborted || !canceled) throw error;
+    } finally {
+        process.off("SIGINT", stop);
+    }
+}
+
+await followConsole(appId);
+```
+
+## Invite a teammate with console access
+
+Supply the permissions you want to grant. A role overrides individual invite permissions, so leave `roleId` out when assigning access directly.
+
+```typescript
+const { message } = await api.inviteTeamMember({
+    teamId,
+    email: "teammate@example.com",
+    permissions: { canSeeApplicationLogs: true },
+});
+console.log(message);
+```

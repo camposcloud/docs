@@ -4,28 +4,15 @@ description: 'The TypeScript types exported by the CamposCloud JavaScript SDK.'
 icon: 'brackets-curly'
 ---
 
-The package exports its types, so you can annotate your own code:
 
-```typescript
-import type {
-    ApplicationResponseData,
-    CreateApplicationDataParams,
-    UpdateApplicationDataParams,
-    TeamResponseData,
-    UserData,
-} from "@camposcloud/sdk";
-```
-
-<Warning>
-  The types describe only part of what the API returns, and a few of them do not match it exactly. The SDK does not validate or convert responses: at runtime you receive the JSON of the API as is. The differences that are known are listed under each type. The [API reference](/api-reference/introduction) describes the real responses.
-</Warning>
+Import these types from `@camposcloud/sdk`. The SDK passes API response data through without runtime schema validation. See the [API reference](/api-reference/introduction) for the wire contract.
 
 ## ApplicationResponseData
 
-An application, as returned by `getApplications`, `updateApplication`, `startApplication`, `stopApplication` and `restartApplication`, and available in `Application.data`.
+The SDK declares `teamId` as a string or `null`. Detail and mutation responses for team applications can contain a populated team. Creation can omit `currentResourceMetrics`. Ports and subdomain may also be absent. API responses can include fields beyond the type, such as `environmentVariables`, and a failed rebuild can result in `status: "error"`.
 
 ```typescript
-interface ApplicationResponseData {
+export interface ApplicationResponseData {
     _id: string;
     containerId: string;
     teamId: string | null;
@@ -53,82 +40,560 @@ interface ApplicationResponseData {
     internalPort: number | null;
     externalPort: number | null;
     assignedSubdomain: string | null;
+    /** The custom domain routed to the application, if any. */
+    assignedCustomDomain?: string | null;
+    /** A custom domain waiting for its ownership proof: publish the TXT record below, then call `verifyCustomDomain`. */
+    customDomainPending?: string;
+    /** Name of the TXT record that proves you own `customDomainPending`. */
+    customDomainTxtName?: string;
+    /** Value of that TXT record. */
+    customDomainTxtValue?: string;
+    /** The main file, relative to the application root. */
+    mainFile?: string;
     startupCommand: string;
+    /** Runs after the dependencies are installed and before `startupCommand`, if any. */
+    buildCommand?: string | null;
     installDependenciesCmd: string | null;
     runtimeEnvironment: string;
     autoRestartEnabled: boolean;
-    status: "active" | "creating" | "suspended";
+    status: "active" | "creating" | "suspended"
+    githubDeploys?: GithubDeploy[];
+    createdAt: string;
+    updatedAt: string;
+}
+
+```
+
+## CreateApplicationDataParams
+
+The SDK sends `teamId` as `team`. Supply `mainFile` or `startupCommand`. See [createApplication](/sdk/javascript/client#createapplication) for ZIP, GitHub and web exposure requirements.
+
+```typescript
+export interface CreateApplicationDataParams {
+    /** Required when creating from a ZIP. */
+    file?: Buffer;
+    appName: string;
+    /** Required when startupCommand is omitted. */
+    mainFile?: string;
+    memoryMB: number;
+    runtimeEnvironment: "nodejs" | "bun" | "python";
+    exposedViaWeb?: boolean;
+    /** Internal port (1–65535). Required when exposedViaWeb is true. */
+    port?: number;
+    /** Required when exposedViaWeb is true. */
+    assignedSubdomain?: string;
+    /** Version ID from getRuntimes. */
+    runtimeVersion?: string;
+    deployStrategy?: "recreate" | "zero-downtime";
+    /** All five GitHub fields are required when creating from a repository. */
+    installationId?: string;
+    repositoryOwner?: string;
+    repositoryName?: string;
+    repositoryId?: string;
+    branch?: string;
+    autoRestartEnabled?: boolean;
+    startupCommand?: string;
+    /** Runs after the dependencies are installed and before the start command (for example `npm run build`). */
+    buildCommand?: string;
+    teamId?: string;
+    environmentVariables?: { key: string; value: string }[];
+}
+```
+
+## UpdateApplicationDataParams
+
+Only `appId` is required by the SDK. See [updateApplication](/sdk/javascript/client#updateapplication).
+
+```typescript
+export interface UpdateApplicationDataParams {
+    appId: string;
+    appName?: string;
+    memoryMB?: number;
+    startupCommand?: string;
+    /** Runs after the dependencies are installed and before the start command. An empty string removes it. */
+    buildCommand?: string;
+    /** The main file, relative to the application root. A default start command follows it; one you wrote stays. */
+    mainFile?: string;
+    /**
+     * A custom domain (the application must be exposed via web and the domain must use Cloudflare). It is not routed
+     * until you publish the TXT record the application returns and call `verifyCustomDomain`. An empty string removes it.
+     */
+    assignedCustomDomain?: string;
+    runtimeEnvironment?: "nodejs" | "bun" | "python";
+    /** Version ID from getRuntimes. */
+    runtimeVersion?: string;
+    /** Internal port (1–65535). */
+    port?: number;
+    assignedSubdomain?: string;
+    exposedViaWeb?: boolean;
+    autoRestartEnabled?: boolean;
+    /** @deprecated The update endpoint does not accept teamId. Set the team at creation. */
+    teamId?: string;
+    environmentVariables?: { key: string; value: string }[];
+}
+```
+
+## ListApplicationsParams
+
+Optional filters, pagination and view for [getApplications](/sdk/javascript/client#getapplications).
+
+```typescript
+export interface ListApplicationsParams<View extends "full" | "summary" | undefined = "full" | "summary" | undefined> {
+    page?: number;
+    limit?: number;
+    team?: string;
+    name?: string;
+    view?: View;
+}
+```
+
+## ApplicationListResponse
+
+The response keeps the same pagination fields in both views. With `view: "summary"`, each application includes `_id` and `name` and can omit other fields. The API returns `totalUsedRAM` as a number in MB.
+
+```typescript
+export type ApplicationSummary = Pick<ApplicationResponseData, "_id" | "name">
+    & Partial<ApplicationResponseData>;
+
+export interface ApplicationListResponse<View extends ListApplicationsParams["view"] = undefined> {
+    applications: (View extends "summary" ? ApplicationSummary : ApplicationResponseData)[];
+    totalUsedRAM: string;
+    pagination: {
+        totalItems: number;
+        totalPages: number;
+        currentPage: number;
+        itemsPerPage: number;
+        hasNextPage: boolean;
+        hasPrevPage: boolean;
+    };
+}
+```
+
+## Runtime
+
+Returned by `getRuntimes`. Use a version?s `id` as `runtimeVersion` when creating or updating an application.
+
+```typescript
+export interface Runtime {
+    key: string;
+    name: string;
+    versions: { id: string; label: string; recommended: boolean }[];
+}
+
+```
+
+## MetricPoint
+
+```typescript
+export interface MetricPoint {
+    at: string;
+    memoryBytes?: number;
+    reservedBytes?: number;
+    cpuPercent?: number;
+    online?: boolean;
+    upShare?: number;
+    networkRxBytes?: number;
+    networkTxBytes?: number;
+    diskBytes?: number;
+}
+```
+
+## MetricSeries
+
+```typescript
+export interface MetricSeries {
+    stepMs: number;
+    points: MetricPoint[];
+}
+
+```
+
+## GithubDeploy
+
+An item in `ApplicationResponseData.githubDeploys`. Use its `_id` to fetch the deploy log.
+
+```typescript
+export interface GithubDeploy {
+    _id: string;
+    commitId: string;
+    branch?: string;
+    status: "pending" | "running" | "success" | "failed" | "skipped";
+    trigger?: "push" | "manual" | "rollback";
+    message?: string;
+    strategy?: "recreate" | "zero-downtime";
+    createdAt?: string;
+}
+```
+
+## DeployLog
+
+```typescript
+export interface DeployLog {
+    deployId: string;
+    status: string;
+    phase: string | null;
+    strategy: string | null;
+    fallback: string | null;
+    live: boolean;
+    log: string;
+}
+```
+
+## ApplicationFileEntry
+
+Directory sizes can be `null`.
+
+```typescript
+export interface ApplicationFileEntry {
+    name: string;
+    isDirectory: boolean;
+    isFile: boolean;
+    path: string;
+    size: number | null;
+    createdAt: string | null;
+    modifiedAt: string | null;
+}
+```
+
+## ApplicationFilesResponse
+
+Narrow on `isDirectory` to read directory entries or UTF-8 text.
+
+```typescript
+export type ApplicationFilesResponse =
+    | { isDirectory: true; files: ApplicationFileEntry[]; prevPath: string | null; currentPath: string }
+    | { isDirectory: false; content: string; prevPath: string; currentPath: string };
+```
+
+## DeleteFilesResponse
+
+```typescript
+export interface DeleteFilesResponse {
+    success: string[];
+    failed: string[];
+}
+```
+
+## CreateFileOptions
+
+```typescript
+export type CreateFileOptions = { path: string; name: string } & (
+    | { isDirectory: true; content?: never }
+    | { isDirectory: false; content: string }
+);
+```
+
+## CreateFileParams
+
+```typescript
+export type CreateFileParams = { appId: string } & CreateFileOptions;
+```
+
+## DatabaseType
+
+```typescript
+export type DatabaseType = "mysql" | "postgresql" | "mongodb" | "redis";
+```
+
+## DatabaseResponseData
+
+The connection object contains public connection fields. Keep the password supplied at creation or rotation.
+
+```typescript
+export interface DatabaseResponseData {
+    _id: string;
+    name: string;
+    type: DatabaseType;
+    status: "creating" | "active" | "rebuilding" | "error";
+    restartRequired: boolean;
+    userId: string | null;
+    teamId: string | { _id: string; name: string } | null;
+    workerNodeId: string | { _id: string; nodeName: string } | null;
+    allocatedMemoryMB: number;
+    allocatedVCpu: number;
+    diskLimitBytes: number;
+    diskUsageBytes: number | null;
+    containerImage: string;
+    connection: {
+        host: string;
+        port: number | null;
+        username: string | null;
+        database: string | null;
+    };
+    currentResourceMetrics: {
+        timestamp?: string | null;
+        online?: boolean;
+        uptime?: number;
+        startedAt?: string | null;
+        cpuUsagePercent?: number;
+        memoryUsageBytes?: number;
+        memoryLimitBytes?: number;
+        networkRxBytes?: number;
+        networkTxBytes?: number;
+    } | null;
     createdAt: string;
     updatedAt: string;
 }
 ```
 
-Differences from the API:
-
-- `teamId` is only a string (or `null`) in the application list and in the result of `createApplication`. In `getApplication`, `updateApplication`, `startApplication`, `stopApplication` and `restartApplication` the API returns the **whole team object** for team applications.
-- `currentResourceMetrics` is not returned when an application is created, so it is `undefined` in the `data` of the instance returned by `createApplication`.
-- `internalPort`, `externalPort` and `assignedSubdomain` can be missing (`undefined`) instead of `null` when the application is not exposed via web.
-- From version 1.2.0 the type also declares `mainFile`, `buildCommand`, `assignedCustomDomain` and, while a custom domain waits for its TXT record, `customDomainPending`, `customDomainTxtName` and `customDomainTxtValue`.
-- `status` can also be `"error"` after a failed rebuild.
-- The API returns more fields than the type declares, such as `mainFile`, `environmentVariables`, `assignedCustomDomain`, `repository`, `githubDeploys` and `currentResourceMetrics.startedAt`. They are present at runtime, but TypeScript does not know about them.
-
-## CreateApplicationDataParams
-
-The argument of [`createApplication`](/sdk/javascript/client#createapplication).
+## ListDatabasesParams
 
 ```typescript
-interface CreateApplicationDataParams {
-    file: Buffer;
-    appName: string;
-    mainFile: string;
-    memoryMB: number;
-    runtimeEnvironment: "nodejs" | "python";
-    exposedViaWeb?: boolean;
-    autoRestartEnabled?: boolean;
-    startupCommand?: string;
-    teamId?: string;
-    environmentVariables?: { key: string; value: string }[];
+export interface ListDatabasesParams {
+    page?: number;
+    limit?: number;
+    team?: string;
 }
 ```
 
-Differences from the API:
-
-- `runtimeEnvironment` does not include `"bun"`, which the API accepts.
-- `mainFile` is required by the SDK, while the API also accepts a `startupCommand` without a `mainFile`.
-- There is no `port` nor `assignedSubdomain`, which the API requires when `exposedViaWeb` is `true`.
-- `teamId` is sent to the API as `team`.
-
-## UpdateApplicationDataParams
-
-The argument of [`updateApplication`](/sdk/javascript/client#updateapplication). `Application.update` takes the same object without `appId`.
+## DatabaseListResponse
 
 ```typescript
-interface UpdateApplicationDataParams {
-    appId: string;
-    appName: string;
-    memoryMB: number;
-    startupCommand: string;
-    runtimeEnvironment: "nodejs" | "python";
-    exposedViaWeb?: boolean;
-    autoRestartEnabled?: boolean;
-    teamId?: string;
-    environmentVariables?: { key: string; value: string }[];
+export interface DatabaseListResponse {
+    databases: DatabaseResponseData[];
+    totalUsedRAM: number;
+    pagination: {
+        totalItems: number;
+        totalPages: number;
+        currentPage: number;
+        itemsPerPage: number;
+        hasNextPage: boolean;
+        hasPrevPage: boolean;
+    };
 }
 ```
 
-Differences from the API:
+## CreateDatabaseParams
 
-- Every field of the API is optional, but the SDK requires `appName`, `memoryMB` and `runtimeEnvironment` (before version 1.2.0 the type also requires `startupCommand`).
-- `teamId` is ignored by the SDK. The API has no field to move an application to another team.
-- Before version 1.2.0, `runtimeEnvironment` does not include `"bun"`.
-- From version 1.2.0: `buildCommand`, `mainFile` and `assignedCustomDomain`. There is still no `port` nor `assignedSubdomain`.
+```typescript
+export type CreateDatabaseParams = {
+    name: string;
+    memoryMB: number;
+    password: string;
+    team?: string;
+} & (
+    | { type: "mysql" | "postgresql"; username: string; database: string }
+    | { type: "mongodb"; username: string; database?: never }
+    | { type: "redis"; username?: never; database?: never }
+);
+```
+
+## UpdateDatabaseParams
+
+```typescript
+export type UpdateDatabaseParams = { databaseId: string } & (
+    | { name: string; memoryMB?: number }
+    | { name?: string; memoryMB: number }
+);
+```
+
+## DatabaseMutationResponse
+
+```typescript
+export interface DatabaseMutationResponse {
+    message: string;
+    database: DatabaseResponseData;
+}
+```
+
+## DatabaseMetricPoint
+
+```typescript
+export interface DatabaseMetricPoint extends MetricPoint {
+    connections?: number;
+    maxConnections?: number;
+    queries?: number;
+    dataBytes?: number;
+    queryMs?: number;
+    queryCount?: number;
+}
+```
+
+## DatabaseMetricSeries
+
+The point type adds engine metrics to the common time series.
+
+```typescript
+export interface DatabaseMetricSeries extends MetricSeries {
+    points: DatabaseMetricPoint[];
+}
+```
+
+## DatabaseInsightsResponse
+
+The server can return `insights: null` before the first sample.
+
+```typescript
+export interface DatabaseInsightsResponse {
+    live: boolean;
+    insights: {
+        engine: string;
+        connections: number;
+        maxConnections: number;
+        queries: number;
+        queryTime: { totalMs: number; count: number } | null;
+        dataBytes: number;
+        tables: { name: string; bytes: number | null; rows: number }[];
+        at: number;
+    } | null;
+}
+```
+
+## TeamResponseData
+
+The list includes `applicationsCount` and can include `databaseInstancesCount`. The team detail omits the counts and can return additional owner and invite fields.
+
+```typescript
+export interface TeamResponseData {
+    _id: string;
+    name: string;
+    owner: {
+        _id: string;
+        name: string;
+        email: string;
+    };
+    members: {
+        user: {
+            _id: string;
+            name: string;
+            email: string;
+        };
+        permissions: TeamPermissions;
+        /** The role the member follows, if any. */
+        roleId?: string | null;
+    }[];
+    invites: {
+        email: string;
+        permissions: TeamPermissions;
+        /** The role the person receives when accepting, if any. */
+        roleId?: string | null;
+    }[];
+    /** The roles of the team. */
+    roles?: TeamRole[];
+    createdAt: string;
+    updatedAt: string;
+    applicationsCount: number;
+}
+```
+
+## TeamPermissions
+
+The owner has all permissions. `TEAM_PERMISSION_KEYS` lists all 19 recognized keys.
+
+```typescript
+export interface TeamPermissions {
+    canCreateApplication: boolean;
+    canDeleteApplication: boolean;
+    canUpdateApplicationSettings: boolean;
+    canChangeStatusApplication: boolean;
+    canManageApplicationBackup: boolean;
+    canEditApplicationFiles: boolean;
+    canSeeApplicationFiles: boolean;
+    canDeleteApplicationFiles: boolean;
+    canCreateDatabase: boolean;
+    canDeleteDatabase: boolean;
+    canUpdateDatabaseSettings: boolean;
+    canChangeStatusDatabase: boolean;
+    /** Read the console (logs) of the team's applications. */
+    canSeeApplicationLogs: boolean;
+    /** See the environment variables of the team's applications. */
+    canSeeApplicationEnv: boolean;
+    /** Change the environment variables of the team's applications. */
+    canEditApplicationEnv: boolean;
+    /** Change the subdomain and the custom domain of the team's applications. */
+    canManageApplicationDomains: boolean;
+    /** Deploy the team's applications (GitHub deploys). */
+    canDeployApplication: boolean;
+    /** See the credentials of the team's databases. */
+    canSeeDatabaseCredentials: boolean;
+    /** Invite and remove members and change their permissions, like the owner. */
+    canManageMembers: boolean;
+}
+
+```
+
+## TeamRole
+
+```typescript
+export interface TeamRole {
+    _id: string;
+    name: string;
+    permissions: TeamPermissions;
+}
+```
+
+## TEAM_PERMISSION_KEYS
+
+The exported array lists the permission keys in panel order.
+
+```typescript
+export const TEAM_PERMISSION_KEYS: (keyof TeamPermissions)[] = [
+    "canSeeApplicationFiles",
+    "canSeeApplicationLogs",
+    "canSeeApplicationEnv",
+    "canChangeStatusApplication",
+    "canManageApplicationBackup",
+    "canEditApplicationFiles",
+    "canDeleteApplicationFiles",
+    "canEditApplicationEnv",
+    "canUpdateApplicationSettings",
+    "canManageApplicationDomains",
+    "canDeployApplication",
+    "canCreateApplication",
+    "canDeleteApplication",
+    "canChangeStatusDatabase",
+    "canSeeDatabaseCredentials",
+    "canUpdateDatabaseSettings",
+    "canCreateDatabase",
+    "canDeleteDatabase",
+    "canManageMembers",
+];
+
+```
+
+## TeamMutationResponse
+
+Returned by create and update. Owner and member user references are IDs.
+
+```typescript
+export interface TeamMutationResponse {
+    _id: string;
+    name: string;
+    owner: string;
+    members: { _id: string; user: string; permissions: TeamPermissions; roleId?: string | null }[];
+    invites: {
+        _id: string;
+        email: string;
+        userId?: string;
+        invitedAt: string;
+        subscriptionEndsAt?: string;
+        permissions: TeamPermissions;
+        roleId?: string | null;
+    }[];
+    roles?: TeamRole[];
+    createdAt: string;
+    updatedAt: string;
+    __v?: number;
+}
+```
+
+## InviteTeamMemberParams
+
+```typescript
+export interface InviteTeamMemberParams {
+    teamId: string;
+    email: string;
+    permissions?: Partial<TeamPermissions>;
+    roleId?: string | null;
+}
+```
 
 ## UserData
 
-The result of [`getMe`](/sdk/javascript/client#getme).
+The SDK declares `activeSessions` as a one-element tuple, but the API can return any number of sessions. In the API, `planReference.enabled` is boolean and subscription status can be `active`, `pending_cleanup` or `grace_period`.
 
 ```typescript
-interface UserData {
+export interface UserData {
     _id: string;
     name: string;
     email: string;
@@ -144,7 +609,7 @@ interface UserData {
             os: string;
             lastActive: string;
         }
-    ];
+    ],
     currentSubscription?: {
         planReference: {
             _id: string;
@@ -156,73 +621,50 @@ interface UserData {
             createdAt: string;
             updatedAt: string;
             ramMB?: number;
-        };
+        }
         negotiatedPrice?: number;
         allocatedMemoryMB?: number;
         allocatedVCpus?: number;
         amountPaid: number;
-        status: "active" | "suspended";
+        status: "active" | "suspended",
         startAt: string;
         endAt: string;
-    };
+    }
 }
 ```
 
-Differences from the API:
+## LogStreamOptions
 
-- `activeSessions` is declared as a tuple with exactly one session, but the API returns an array with any number of sessions (including none).
-- `currentSubscription.status` is `"active"`, `"pending_cleanup"` or `"grace_period"` in the API. `"suspended"` is never returned.
-- `currentSubscription.planReference.enabled` is a boolean in the API, not a string.
-
-## TeamResponseData
-
-The result of [`getTeam`](/sdk/javascript/client#getteam), and the item type of [`getTeams`](/sdk/javascript/client#getteams).
+Used by the application and database console. The server defaults to 100 recent lines.
 
 ```typescript
-interface TeamResponseData {
-    _id: string;
-    name: string;
-    owner: {
-        _id: string;
-        name: string;
-        email: string;
-    };
-    members: {
-        user: {
-            _id: string;
-            name: string;
-            email: string;
-        };
-        permissions: {
-            canCreateApplication: boolean;
-            canDeleteApplication: boolean;
-            canUpdateApplicationSettings: boolean;
-            canChangeStatusApplication: boolean;
-            canEditApplicationFiles: boolean;
-            canSeeApplicationFiles: boolean;
-            canDeleteApplicationFiles: boolean;
-        };
-    }[];
-    invites: {
-        email: string;
-        permissions: {
-            canCreateApplication: boolean;
-            canDeleteApplication: boolean;
-            canUpdateApplicationSettings: boolean;
-            canChangeStatusApplication: boolean;
-            canEditApplicationFiles: boolean;
-            canSeeApplicationFiles: boolean;
-            canDeleteApplicationFiles: boolean;
-        };
-    }[];
-    createdAt: string;
-    updatedAt: string;
-    applicationsCount: number;
+export interface LogStreamOptions {
+    /** Number of recent lines before live events (0–500, default 100). */
+    tail?: number;
+    signal?: AbortSignal;
+}
+
+```
+
+## MessageResponse
+
+ZIP uploads resolve to the same shape, `Promise<{ message: string }>`. Failed uploads reject the promise.
+
+```typescript
+export interface MessageResponse {
+    message: string;
 }
 ```
 
-Differences from the API:
+## CamposCloudApiErrorBody
 
-- `applicationsCount` is only returned by `getTeams`. It is `undefined` in the result of `getTeam`.
-- Before version 1.2.0 the type lists 7 permissions, while the API returns all 19 (see [Teams and permissions](/api-reference/introduction#teams-and-permissions)). From 1.2.0 the permissions have their own type, `TeamPermissions`, with every key (`TEAM_PERMISSION_KEYS` lists them), and the team declares `roles` and the `roleId` of members and invites.
-- The API returns more fields than the type declares, such as `databaseInstancesCount` (in `getTeams`), the owner's `currentSubscription` (in `getTeam`) and the `userId`, `invitedAt`, `code` and `subscriptionEndsAt` of each invite.
+The normalized HTTP error body used by [getApiError](/sdk/javascript/errors-and-pitfalls#the-error-code).
+
+```typescript
+export interface CamposCloudApiErrorBody {
+    error: string;
+    /** For example "PLAN_MEMORY_LIMIT", "APPLICATION_NOT_FOUND", "MAIN_FILE_INVALID", "CUSTOM_DOMAIN_TXT_NOT_FOUND". */
+    code?: string;
+    [detail: string]: unknown;
+}
+```

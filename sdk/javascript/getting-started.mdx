@@ -4,7 +4,7 @@ description: 'Install the CamposCloud JavaScript SDK and make your first request
 icon: 'rocket'
 ---
 
-The JavaScript SDK (`@camposcloud/sdk`) is a small wrapper around the [CamposCloud API](/api-reference/introduction) for Node.js. It is written in TypeScript and ships with its type definitions.
+The JavaScript SDK (`@camposcloud/sdk`) is a small wrapper around the [CamposCloud API](/api-reference/introduction) for Node.js. This guide covers version 1.3.0. The package ships with TypeScript definitions.
 
 ## Installation
 
@@ -31,39 +31,28 @@ pnpm add @camposcloud/sdk
 The SDK authenticates with the same API Key used by the API. See [Authentication](/api-reference/authentication) to learn how to generate one.
 
 <Danger type="alert">
-  Dont put your API Key directly in your code. Load it from an environment variable.
+  Don't put your API Key directly in your code. Load it from an environment variable.
 </Danger>
 
 ## Create the client
 
-The package is published as a CommonJS module. How you import it depends on your project:
+Version 1.3.0 supports the default export in native ES modules and CommonJS.
 
 <CodeGroup>
-```typescript TypeScript
-import CamposCloudSDK from "@camposcloud/sdk";
-
-const api = new CamposCloudSDK({ apiToken: process.env.CAMPOSCLOUD_TOKEN! });
-```
-
-```javascript CommonJS
-const { CamposCloudSDK } = require("@camposcloud/sdk");
+```javascript ES Modules
+import CamposCloudSDK, { getApiError } from "@camposcloud/sdk";
 
 const api = new CamposCloudSDK({ apiToken: process.env.CAMPOSCLOUD_TOKEN });
 ```
 
-```javascript ES Modules (.mjs)
-import sdk from "@camposcloud/sdk";
-const { CamposCloudSDK } = sdk;
+```javascript CommonJS
+const CamposCloudSDK = require("@camposcloud/sdk").default;
 
 const api = new CamposCloudSDK({ apiToken: process.env.CAMPOSCLOUD_TOKEN });
 ```
 </CodeGroup>
 
-<Warning>
-  In a native Node.js ES Module (a `.mjs` file or a project with `"type": "module"`), the default import is the whole module object, not the class, so `new CamposCloudSDK(...)` on it fails with `is not a constructor`. Named imports (`import { CamposCloudSDK } from ...`) are not available either. Use the destructuring shown in the "ES Modules" tab. The TypeScript form works when your project compiles to CommonJS or uses a bundler.
-</Warning>
-
-The constructor throws `Error("API Token is required to initialize CamposCloudSDK.")` when `apiToken` is empty. The token is not validated until the first request.
+The constructor throws `Error("API Token is required to initialize CamposCloudSDK.")` when `apiToken` is empty. The token is validated by the first request. To point at a different control server, pass its origin as `baseUrl` and omit `/v1`.
 
 ## Your first request
 
@@ -82,7 +71,7 @@ const main = async () => {
             console.log(app._id, app.name, app.currentResourceMetrics?.online ? "online" : "offline");
         }
     } catch (error) {
-        console.error(error);
+        console.error(error instanceof Error ? error.message : "Request failed");
     }
 };
 
@@ -91,24 +80,21 @@ main();
 
 ## What the SDK covers
 
-| Area | SDK | API |
-| --- | --- | --- |
-| Account | [`getMe`](/sdk/javascript/client#getme) | `GET /v1/users/@me` |
-| Applications | [`getApplications`](/sdk/javascript/client#getapplications), [`getApplication`](/sdk/javascript/client#getapplication), [`createApplication`](/sdk/javascript/client#createapplication), [`updateApplication`](/sdk/javascript/client#updateapplication), [`startApplication`](/sdk/javascript/client#startapplication), [`stopApplication`](/sdk/javascript/client#stopapplication), [`restartApplication`](/sdk/javascript/client#restartapplication), [`deleteApplication`](/sdk/javascript/client#deleteapplication) | `/v1/apps...` |
-| Files | [`uploadFile`](/sdk/javascript/client#uploadfile), [`downloadFile`](/sdk/javascript/client#downloadfile) | `POST /v1/apps/{appId}/upload`, `GET /v1/apps/{appId}/download` |
-| Teams | [`getTeams`](/sdk/javascript/client#getteams), [`getTeam`](/sdk/javascript/client#getteam) | `GET /v1/teams`, `GET /v1/teams/{teamId}` |
+| Area | Reference |
+| --- | --- |
+| Account | [Account](/sdk/javascript/client#account) |
+| Applications | [Lifecycle and settings](/sdk/javascript/client#applications), [metrics and deploys](/sdk/javascript/client#runtimes-metrics-and-github-deploys) and [live console](/sdk/javascript/client#live-console) |
+| Files | [File operations](/sdk/javascript/files) and [ZIP transfers](/sdk/javascript/client#files) |
+| Databases | [Lifecycle, credentials, metrics, insights and console](/sdk/javascript/databases) |
+| Teams | [Read teams](/sdk/javascript/client#teams) and [manage teams, invites and roles](/sdk/javascript/teams) |
 
-The following parts of the API have **no** method in the SDK. Call the API directly if you need them:
-
-- Listing, reading and deleting files (`GET` and `DELETE /v1/apps/{appId}/files`).
-- Creating, renaming and deleting teams, and managing invites and members.
-- Pagination, team and name filters of the application list.
+Call the API directly for application list filters and pagination, or for database backups.
 
 ## Next steps
 
 <Columns cols={2}>
   <Card title="Client" icon="plug" href="/sdk/javascript/client">
-    Every method of the `CamposCloudSDK` class.
+    The `CamposCloudSDK` class and links to its resource references.
   </Card>
   <Card title="Application" icon="box" href="/sdk/javascript/application">
     The `Application` class returned by `getApplication` and `createApplication`.
@@ -117,7 +103,7 @@ The following parts of the API have **no** method in the SDK. Call the API direc
     The TypeScript types exported by the package.
   </Card>
   <Card title="Recipes" icon="book-open" href="/sdk/javascript/recipes">
-    Wait for an application, deploy code, back up, paginate and retry.
+    Build a database connection URL, follow an application console or invite a teammate.
   </Card>
   <Card title="Errors and pitfalls" icon="triangle-exclamation" href="/sdk/javascript/errors-and-pitfalls">
     How errors are thrown and what to watch out for.

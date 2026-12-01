@@ -29,6 +29,7 @@ const app = await api.getApplication({ appId: "YOUR_APP_ID" });
 console.log(app.data._id);
 console.log(app.data.allocatedMemoryMB);
 console.log(app.data.currentResourceMetrics?.online);
+console.log(app.data.githubDeploys?.map((deploy) => deploy._id));
 ```
 
 <Warning>
@@ -46,8 +47,15 @@ Every method calls the matching method of the [client](/sdk/javascript/client) w
 | `restart()` | [`restartApplication`](/sdk/javascript/client#restartapplication) | `Promise<ApplicationResponseData>` |
 | `delete()` | [`deleteApplication`](/sdk/javascript/client#deleteapplication) | `Promise<AxiosResponse>` |
 | `update(data)` | [`updateApplication`](/sdk/javascript/client#updateapplication) | `Promise<ApplicationResponseData>` |
-| `uploadFile({ file, path })` | [`uploadFile`](/sdk/javascript/client#uploadfile) | `Promise<{ message: string } \| AxiosError>` |
-| `downloadFile({ path })` | [`downloadFile`](/sdk/javascript/client#downloadfile) | `Promise<Buffer>` |
+| `uploadFile({ file, path })` | [`uploadFile`](/sdk/javascript/client#uploadfile) | `Promise<{ message: string }>` |
+| `downloadFile({ path }?)` | [`downloadFile`](/sdk/javascript/client#downloadfile) | `Promise<Buffer>` |
+| `verifyCustomDomain()` | [`verifyCustomDomain`](/sdk/javascript/client#verifycustomdomain) | `Promise<{ verified: boolean }>` |
+| `logs({ tail, signal }?)` | [`getApplicationLogs`](/sdk/javascript/client#getapplicationlogs) | `Promise<Readable>` |
+| `listFiles({ path }?)` | [`listFiles`](/sdk/javascript/files#listfiles) | `Promise<ApplicationFilesResponse>` |
+| `deleteFiles({ files })` | [`deleteFiles`](/sdk/javascript/files#deletefiles) | `Promise<DeleteFilesResponse>` |
+| `createFile(options)` | [`createFile`](/sdk/javascript/files#createfile) | `Promise<MessageResponse>` |
+| `renameFile({ filePath, newName })` | [`renameFile`](/sdk/javascript/files#renamefile) | `Promise<MessageResponse>` |
+| `moveFiles({ filePath, pathTarget })` | [`moveFiles`](/sdk/javascript/files#movefiles) | `Promise<MessageResponse>` |
 
 ### start
 
@@ -105,15 +113,10 @@ Deletes the application. This cannot be undone, and the instance must not be use
 update(data: Omit<UpdateApplicationDataParams, "appId">): Promise<ApplicationResponseData>
 ```
 
-Takes the same fields as [`updateApplication`](/sdk/javascript/client#updateapplication), without `appId`. `appName`, `memoryMB` and `runtimeEnvironment` are always required.
+Takes the same fields as [`updateApplication`](/sdk/javascript/client#updateapplication), without `appId`. Supply only the settings you want to change.
 
 ```typescript
-const updated = await app.update({
-    appName: app.data.name,
-    memoryMB: 512,
-    runtimeEnvironment: "nodejs",
-    startupCommand: app.data.startupCommand,
-});
+const updated = await app.update({ memoryMB: 512 });
 
 if (updated.restartRequired) {
     await app.restart();
@@ -123,7 +126,7 @@ if (updated.restartRequired) {
 ### uploadFile
 
 ```typescript
-uploadFile({ file, path }: { file: Buffer; path?: string }): Promise<{ message: string } | AxiosError>
+uploadFile({ file, path }: { file: Buffer; path?: string }): Promise<{ message: string }>
 ```
 
 ```typescript
@@ -133,9 +136,7 @@ const zip = await fs.promises.readFile("./update.zip");
 await app.uploadFile({ file: zip, path: "/" });
 ```
 
-<Warning>
-  The method takes **one object**, not two positional arguments: `app.uploadFile(zip, "/")` does not work. `file` must be a zip, and `path` must always be passed, otherwise the zip is extracted into a folder called `undefined`. See [`uploadFile`](/sdk/javascript/client#uploadfile).
-</Warning>
+The promise resolves to `{ message: string }` and rejects on failure. Pass a single options object. The SDK requires a `Buffer` containing a ZIP and URL-encodes the supplied path. Omit `path` to extract into the root.
 
 ### downloadFile
 
@@ -153,4 +154,61 @@ const onlySrc = await app.downloadFile({ path: "/src" });
 await fs.promises.writeFile("./src.zip", onlySrc);
 ```
 
-The argument is optional. The result is always a zip archive.
+The argument is optional. The SDK URL-encodes the supplied path. The result is always a ZIP archive.
+
+
+### verifyCustomDomain
+
+Publish the TXT record for the pending domain first. The [client reference](/sdk/javascript/client#verifycustomdomain) describes the local validation. Returns `{ verified: boolean }`.
+
+```typescript
+await app.verifyCustomDomain();
+```
+
+### logs
+
+Optional [`LogStreamOptions`](/sdk/javascript/types#logstreamoptions) controls history and cancellation. See [Live console](/sdk/javascript/client#live-console) for frame handling. The [client reference](/sdk/javascript/client#getapplicationlogs) describes the local validation. Returns `Readable`.
+
+```typescript
+const stream = await app.logs({ tail: 20 });
+```
+
+### listFiles
+
+Omit options or `path`, or pass `path: ""`, to list the root. The [client reference](/sdk/javascript/files#listfiles) describes the local validation. Returns [`ApplicationFilesResponse`](/sdk/javascript/types#applicationfilesresponse).
+
+```typescript
+const listing = await app.listFiles({ path: "/config" });
+```
+
+### deleteFiles
+
+Pass 1–50 non-root paths. The [client reference](/sdk/javascript/files#deletefiles) describes the local validation. Returns [`DeleteFilesResponse`](/sdk/javascript/types#deletefilesresponse).
+
+```typescript
+const { failed } = await app.deleteFiles({ files: ["/old.json"] });
+```
+
+### createFile
+
+Pass [`CreateFileOptions`](/sdk/javascript/types#createfileoptions). The [client reference](/sdk/javascript/files#createfile) describes the local validation. Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await app.createFile({ path: "/", name: "config", isDirectory: true });
+```
+
+### renameFile
+
+Pass a source path and a single new name. The [client reference](/sdk/javascript/files#renamefile) describes the local validation. Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await app.renameFile({ filePath: "/old.json", newName: "new.json" });
+```
+
+### moveFiles
+
+Pass 1–50 source paths and the destination directory. The [client reference](/sdk/javascript/files#movefiles) describes the local validation. Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await app.moveFiles({ filePath: ["/new.json"], pathTarget: "/config" });
+```
