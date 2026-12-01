@@ -84,6 +84,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "description": "Use `summary` to return only the fields used in application lists, with current metrics and recent memory history. Full deploy history and environment variables are omitted in this view.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "full",
+                "summary"
+              ],
+              "default": "full"
+            }
           }
         ],
         "responses": {
@@ -274,6 +287,15 @@
             "description": "ID of the application to retrieve",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "cache",
+            "in": "query",
+            "description": "Pass `false` to fetch application metrics without using the cache.",
+            "schema": {
+              "type": "boolean",
+              "default": true
             }
           }
         ],
@@ -1607,11 +1629,14 @@
                   },
                   "permissions": {
                     "$ref": "#/components/schemas/TeamPermissionsInput",
-                    "description": "Permissions the user receives when accepting the invite. Ignored when `roleId` is sent. When both are omitted, the member has no permissions."
+                    "description": "Permissions the user receives when accepting the invite. A role ID takes precedence. Without a role or individual permissions, the member has no permissions."
                   },
                   "roleId": {
-                    "type": "string",
-                    "description": "ID of a role of the team (`roles[]._id`): the user receives its permissions and follows the role. An unknown role is rejected with `400`.",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "ID of a role of the team (`roles[]._id`). The user receives its permissions and follows the role. Omit this field or pass `null` to invite without a role. An unknown role is rejected with `400`.",
                     "example": "000000000000000000000009"
                   }
                 }
@@ -2788,7 +2813,8 @@
                     "type": "integer",
                     "minimum": 1,
                     "description": "Memory in MB. Must be a JSON number (not a string), at least the minimum allowed for databases (512 MB by default) and must fit in the memory left in the plan.",
-                    "example": 512
+                    "example": 512,
+                    "maximum": 1048576
                   }
                 }
               },
@@ -5596,7 +5622,7 @@
         "properties": {
           "applications": {
             "type": "array",
-            "description": "The applications of the requested page.",
+            "description": "The applications of the requested page. When `view=summary`, each item has its ID and name and may omit fields from the full record.",
             "items": {
               "$ref": "#/components/schemas/Application"
             }
@@ -5837,7 +5863,7 @@
               "integer",
               "null"
             ],
-            "description": "Size in bytes. For directories this is the total size of their content. `null` when it could not be read.",
+            "description": "Size in bytes for files, or `null` for directories or when file size could not be read.",
             "example": 3330
           },
           "createdAt": {
@@ -6162,7 +6188,8 @@
             "type": "integer",
             "minimum": 1,
             "description": "Memory in MB. Must be a JSON number (not a string), at least the minimum allowed for databases (512 MB by default) and must fit in the memory left in the plan.",
-            "example": 512
+            "example": 512,
+            "maximum": 1048576
           },
           "team": {
             "type": "string",

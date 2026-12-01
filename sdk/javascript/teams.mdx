@@ -1,0 +1,132 @@
+---
+title: 'Teams'
+description: 'Create teams and manage invitations, permissions and roles.'
+icon: 'users'
+---
+
+Read teams with [`getTeams`](/sdk/javascript/client#getteams) and [`getTeam`](/sdk/javascript/client#getteam). For write operations, supply `teamId: string` where listed. `memberId: string` is the member's user ID. The SDK rejects blank IDs and the segments `.` and `..`, and URL-encodes them. The API checks ownership and permissions.
+
+In a [`TeamMutationResponse`](/sdk/javascript/types#teammutationresponse), an invite can omit `userId`.
+
+## Parameters
+
+| Parameter | Local validation |
+| --- | --- |
+| `name` | Non-blank string of up to 50 characters. For creation it is also a URL segment, so `.` and `..` are rejected. |
+| `email` | Non-blank string. The API checks the address. |
+| `permissions` | Object with recognized [`TeamPermissions`](/sdk/javascript/types#teampermissions) keys and boolean values. Partial objects are accepted. |
+| `roleId` | Non-blank string or `null`. Optional only on invitations. |
+
+## Methods
+
+### createTeam
+
+`POST /v1/teams/create/{name}`
+
+Pass `name: string`. An active subscription is required (HTTP 403 otherwise).
+
+Returns [`TeamMutationResponse`](/sdk/javascript/types#teammutationresponse).
+
+```typescript
+const team = await api.createTeam({ name: "Product team" });
+```
+
+### updateTeam
+
+`PUT /v1/teams/{teamId}`
+
+Pass `teamId` and `name: string` to rename a team you own.
+
+Returns [`TeamMutationResponse`](/sdk/javascript/types#teammutationresponse).
+
+```typescript
+const team = await api.updateTeam({ teamId, name: "Platform team" });
+```
+
+### deleteTeam
+
+`DELETE /v1/teams/{teamId}`
+
+Pass `teamId` for a team you own. The API can return HTTP 404 if you cannot manage it.
+
+Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await api.deleteTeam({ teamId });
+```
+
+### inviteTeamMember
+
+`POST /v1/teams/{teamId}/invite`
+
+Pass `teamId` and `email: string`. You may include `permissions` and `roleId`. A valid role takes precedence over individual permissions. Use `roleId: null` or omit it to invite without a role.
+
+Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await api.inviteTeamMember({
+    teamId, email: "teammate@example.com", permissions: { canSeeApplicationLogs: true },
+});
+```
+
+### resendTeamInvite
+
+`POST /v1/teams/{teamId}/resend-invite`
+
+Pass `teamId` and `email: string` for a pending invite. The API requires five minutes between sends.
+
+Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await api.resendTeamInvite({ teamId, email });
+```
+
+### revokeTeamInvite
+
+`DELETE /v1/teams/{teamId}/invites`
+
+Pass `teamId` and `email: string`. The API returns HTTP 404 if the invitation is missing.
+
+Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await api.revokeTeamInvite({ teamId, email });
+```
+
+### updateTeamMemberPermissions
+
+`PUT /v1/teams/{teamId}/members/{memberId}`
+
+Pass `teamId`, `memberId` and `permissions: Partial<TeamPermissions>`. This replaces permissions and removes the member's role. Omitted permissions become `false`.
+
+Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await api.updateTeamMemberPermissions({
+    teamId, memberId, permissions: { canSeeApplicationLogs: true },
+});
+```
+
+### removeTeamMember
+
+`DELETE /v1/teams/{teamId}/members/{memberId}`
+
+Pass `teamId` and `memberId`. The API can return HTTP 404 if you cannot manage that member.
+
+Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await api.removeTeamMember({ teamId, memberId });
+```
+
+### setTeamMemberRole
+
+`PUT /v1/teams/{teamId}/members/{memberId}/role`
+
+Pass `teamId`, `memberId` and `roleId: string | null`. Read available roles from `team.roles`. Pass `null` to remove the role.
+
+Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await api.setTeamMemberRole({ teamId, memberId, roleId: null });
+```

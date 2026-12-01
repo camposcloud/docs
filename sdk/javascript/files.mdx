@@ -1,0 +1,83 @@
+---
+title: 'Files'
+description: 'List, read and manage files and directories in an application.'
+icon: 'folder-open'
+---
+
+Use the application ID as `appId` in each call, or use the corresponding [Application method](/sdk/javascript/application#methods). For ZIP archives, see [`uploadFile`](/sdk/javascript/client#uploadfile) and [`downloadFile`](/sdk/javascript/client#downloadfile).
+
+## Local validation
+
+All five methods require a non-blank string ID other than `.` or `..`. The SDK encodes the ID as a URL segment.
+
+| Parameter | Local rules |
+| --- | --- |
+| Path | Non-blank string up to 1,024 characters. Use forward slashes. The SDK rejects a `..` component, control characters, backslashes, angle brackets, colons, double quotes, vertical bars, question marks and asterisks. `listFiles` also accepts an empty path for the root. |
+| Source path | The same rules apply. The SDK also rejects the root, including forms made entirely of slashes and `.` components. |
+| Name | A single component up to 255 characters, with no slash, leading or trailing whitespace, or trailing period. Path rules apply. |
+
+## Methods
+
+### listFiles
+
+`GET /v1/apps/{appId}/files`
+
+Pass optional `path: string` to list a directory or read a UTF-8 file. Omit it or pass `path: ""` to list the root. Pass the raw path and the SDK encodes the query parameter.
+
+Returns [`ApplicationFilesResponse`](/sdk/javascript/types#applicationfilesresponse).
+
+```typescript
+const root = await api.listFiles({ appId, path: "" });
+const file = await api.listFiles({ appId, path: "/settings.json" });
+if (!file.isDirectory) console.log(file.content);
+```
+
+An inaccessible app or path can return HTTP 404.
+
+### deleteFiles
+
+`DELETE /v1/apps/{appId}/files`
+
+Pass `files: string[]` with 1–50 source paths.
+
+Returns [`DeleteFilesResponse`](/sdk/javascript/types#deletefilesresponse), with separate arrays of successful and failed paths.
+
+```typescript
+const { success, failed } = await api.deleteFiles({ appId, files: ["/old.json"] });
+```
+
+### createFile
+
+`POST /v1/apps/{appId}/files/create`
+
+Pass `path: string` (parent directory), `name: string` and `isDirectory: boolean`. For a file, `content: string` is required and may be empty. The SDK enforces a 1 MiB UTF-8 limit. For a directory, set `isDirectory: true` and omit `content`.
+
+Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await api.createFile({ appId, path: "/", name: "settings.json", isDirectory: false, content: "{}" });
+```
+
+### renameFile
+
+`PATCH /v1/apps/{appId}/files/rename`
+
+Pass `filePath: string` (source path) and `newName: string` (one name in the same directory).
+
+Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await api.renameFile({ appId, filePath: "/settings.json", newName: "config.json" });
+```
+
+### moveFiles
+
+`PATCH /v1/apps/{appId}/files/move`
+
+Pass `filePath: string[]` with 1–50 source paths and `pathTarget: string` for the destination directory. Use `/` for the root.
+
+Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+
+```typescript
+await api.moveFiles({ appId, filePath: ["/config.json"], pathTarget: "/config" });
+```

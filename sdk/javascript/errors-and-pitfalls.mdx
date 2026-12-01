@@ -6,20 +6,20 @@ icon: 'triangle-exclamation'
 
 ## Error handling
 
-The SDK does not have its own error classes and never retries a request. There are two kinds of errors, and both are thrown (the returned promise rejects):
+The SDK does not have its own error classes and never retries a request. Methods reject their promises on validation, HTTP or transport errors. The constructor throws synchronously. A live console can also emit an error after the stream opens.
 
 ### Validation errors
 
-Before sending a request, each method checks some of its arguments and throws a plain `Error` when they are invalid. No request is made in this case.
+Methods with local validation check their arguments before sending a request and throws a plain `Error` when they are invalid. No request is made in this case.
 
 | Message | Thrown by |
 | --- | --- |
 | `API Token is required to initialize CamposCloudSDK.` | The constructor |
-| `Application ID (appId) must be a valid string.` | Every method that takes `appId` |
+| `Application ID (appId) must be a valid string.` | Application methods through 1.2.0 that take `appId` |
 | `Team ID (teamId) must be a valid string.` | `getTeam` |
 | `File is required to create an application.` | `createApplication` |
 | `Application name (appName) is required.` | `createApplication`, `updateApplication` |
-| `Main file (mainFile) is required.` | `createApplication` |
+| `Main file (mainFile) or startupCommand is required.` | `createApplication` |
 | `Memory size (memoryMB) must be a valid number.` | `createApplication`, `updateApplication` |
 | `Runtime environment (runtimeEnvironment) is required.` | `createApplication`, `updateApplication` |
 | `Environment variable keys and values must be strings.` | `createApplication`, `updateApplication` |
@@ -27,9 +27,11 @@ Before sending a request, each method checks some of its arguments and throws a 
 | `File path must be a valid string.` | `uploadFile` |
 | `File path (path) must be a valid string.` | `downloadFile` |
 
+The 1.3.0 methods report the invalid field and its rule. See [Files](/sdk/javascript/files#local-validation), [Databases](/sdk/javascript/databases#parameters), [Teams](/sdk/javascript/teams#parameters) and [Live console](/sdk/javascript/client#live-console) for the checks.
+
 ### API errors
 
-Requests are made with [Axios](https://axios-http.com). When the API answers with an error status (or cannot be reached), the Axios error is thrown as is:
+Requests are made with [Axios](https://axios-http.com). Axios throws when the server returns an error status or the request fails:
 
 - `error.response.status` is the HTTP status.
 - `error.response.data.error` is the message returned by the API.
@@ -59,7 +61,7 @@ See the [API introduction](/api-reference/introduction#errors) for the meaning o
 
 ### The error code
 
-Many API errors also carry a stable `code` (for example `PLAN_MEMORY_LIMIT` or `CUSTOM_DOMAIN_TXT_NOT_FOUND`): compare against it instead of the message. From version 1.2.0, `getApiError` reads it for you, and returns `null` for errors that never reached the API:
+Many API errors also carry a stable `code` (for example `PLAN_MEMORY_LIMIT` or `CUSTOM_DOMAIN_TXT_NOT_FOUND`): compare against it instead of the message. The exported `getApiError(error: unknown)` returns `{ status, error, code?, body }` for an HTTP response. `body` retains API details when the response includes a string `error`. Otherwise the helper uses `HTTP <status>` as the message. It returns `null` for errors without an HTTP response, including local validation, network failures and cancellation.
 
 ```typescript
 import { getApiError } from "@camposcloud/sdk";
@@ -74,19 +76,25 @@ try {
 }
 ```
 
+| Code | When it matters |
+| --- | --- |
+| `PLAN_MEMORY_LIMIT` | The requested application memory exceeds the plan allocation. |
+| `APPLICATION_NOT_FOUND` | The application is missing or inaccessible. |
+| `MAIN_FILE_INVALID` | The API rejects the main file path. |
+| `CUSTOM_DOMAIN_TXT_NOT_FOUND` | HTTP 400 while the required TXT record is missing or has yet to propagate. |
+| `no_standby` | HTTP 409 when rollback has no previous version to restore. |
+
+Team, database and file errors may also have only an HTTP status and message.
+
 <Note>
-  `downloadFile` asks Axios for binary data, so when it fails `error.response.data` is a `Buffer` containing the JSON of the error. Use `JSON.parse(error.response.data.toString())` to read the message.
+  `downloadFile` requests binary data, so an HTTP error can carry JSON in a `Buffer`. The helper reports the HTTP status in that case. For console requests, the SDK attempts to decode a JSON HTTP error body up to 64 KiB. Once the stream opens, handle errors during consumption.
 </Note>
 
 ## Pitfalls
 
 <AccordionGroup>
-  <Accordion title="getApplications only returns the first 10 personal applications">
-    `getApplications()` takes no parameters and calls `GET /v1/apps` without a query string. The API then returns the first page (10 applications) of your **personal** applications only. Applications of teams and the following pages cannot be requested through the SDK. Check `pagination.hasNextPage` and call the API directly when you need more.
-  </Accordion>
-
-  <Accordion title="uploadFile without path extracts into a folder named undefined">
-    The SDK builds the URL as `/apps/{appId}/upload?path=${path}`. When `path` is omitted, the text `undefined` is sent and the API extracts the zip into an `undefined` folder. Always pass `path` (`"/"` for the root).
+  <Accordion title="Omit path to upload to the root">
+    `uploadFile` omits the query parameter when `path` is absent or empty.
   </Accordion>
 
   <Accordion title="uploadFile only accepts zip files, and they are extracted">
@@ -97,8 +105,8 @@ try {
     Even for a single file, the `Buffer` returned by `downloadFile` is a zip archive that contains it.
   </Accordion>
 
-  <Accordion title="Paths are not URL encoded">
-    `uploadFile` and `downloadFile` insert `path` in the URL without encoding it. Paths with spaces or with `&`, `#`, `?` or `%` may be misread. Encode them yourself with `encodeURIComponent`.
+  <Accordion title="Pass file paths without pre-encoding">
+    The SDK encodes path query parameters in `uploadFile`, `downloadFile` and `listFiles`. See [Files](/sdk/javascript/files#local-validation) for the local path checks on file operations.
   </Accordion>
 
   <Accordion title="Application.uploadFile takes an object">
@@ -110,23 +118,11 @@ try {
   </Accordion>
 
   <Accordion title="start, stop and restart throw when there is nothing to do">
-    The API answers with `500` when you start an application that is already running, stop one that is already stopped, or restart one that is not running. Check `currentResourceMetrics.online` first, or catch the error.
-  </Accordion>
-
-  <Accordion title="exposedViaWeb cannot be enabled through the SDK">
-    When `exposedViaWeb` is `true` the API requires `port` (and `assignedSubdomain` on creation). The SDK has no parameter for them, so `createApplication` and `updateApplication` fail with `400` in that case. Use the API directly to expose an application to the web.
-  </Accordion>
-
-  <Accordion title="The bun runtime is not in the types">
-    Before version 1.2.0, `runtimeEnvironment` is typed as `"nodejs" | "python"`, even though the API also accepts `"bun"`. The SDK does not check the value at runtime, so in TypeScript you can pass `"bun" as any`. From 1.2.0 the type includes `"bun"`.
+    The API answers with `500` when you start an application that is already running, stop one that is already stopped, or restart one that is stopped and has no pending settings. Check `currentResourceMetrics.online` first, or catch the error.
   </Accordion>
 
   <Accordion title="Environment variables: empty values and empty arrays">
     A variable with an empty `value` makes the API answer with `500`. In `updateApplication`, omitting `environmentVariables` keeps the current variables, while passing `[]` removes all of them.
-  </Accordion>
-
-  <Accordion title="updateApplication always needs appName, memoryMB and runtimeEnvironment">
-    The SDK throws when one of them is missing, even if you only want to change another setting. Read the current values from `Application.data` (`name`, `allocatedMemoryMB`, `runtimeEnvironment`) and send them back. `teamId` is accepted by the type but ignored.
   </Accordion>
 
   <Accordion title="deleteApplication returns the Axios response">
@@ -135,10 +131,6 @@ try {
 
   <Accordion title="Rate limits are not handled">
     The SDK does not wait nor retry. Creating, updating and uploading are limited to 1 request every 3 seconds each, downloads to 20 per minute, and everything to 180 requests per minute. See [Limits](/api-reference/api-limits).
-  </Accordion>
-
-  <Accordion title="Default import in native ES Modules">
-    The package is CommonJS. In a `.mjs` file or a `"type": "module"` project, `import CamposCloudSDK from "@camposcloud/sdk"` gives you the module object instead of the class. See [Getting started](/sdk/javascript/getting-started#create-the-client).
   </Accordion>
 
   <Accordion title="Types are narrower than the responses">
