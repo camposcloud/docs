@@ -63,7 +63,7 @@ The database starts as `creating`. Read it with [`GET /v1/databases/{databaseId}
 | --- | --- |
 | `postgresql` | `postgresql://<username>:<password>@<host>:<port>/<database>` |
 | `mysql` | `mysql://<username>:<password>@<host>:<port>/<database>` |
-| `mongodb` | `mongodb://<username>:<password>@<host>:<port>/?authSource=admin` |
+| `mongodb` | `mongodb://<username>:<password>@<host>:<port>/?authSource=admin&directConnection=true` |
 | `redis` | `redis://default:<password>@<host>:<port>` |
 
 Put the string in an [environment variable](/guides/deploying-an-application#changing-it-later) of the application instead of in the code, and restart the application to apply it.
@@ -72,9 +72,19 @@ Put the string in an [environment variable](/guides/deploying-an-application#cha
   A password with characters such as `@`, `:` or `/` breaks the connection string unless it is URL encoded. Prefer a long password made of letters and numbers.
 </Danger>
 
+## Transactions in MongoDB
+
+MongoDB only runs transactions and retryable writes on a **replica set**. Without it, drivers answer errors such as `This MongoDB deployment does not support retryable writes` or `Transaction numbers are only allowed on a replica set member`, and Prisma refuses to write.
+
+Turn it on with `"mongoReplicaSet": true`, when you [create the database](/api-reference/endpoint/v1/databases/create) or later with [`PUT /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/update). On the dashboard it is **Settings → General → Enable transactions**. The database becomes a one-node replica set the next time it is started, stopped or restarted; your data stays.
+
+<Warning>
+  With transactions on, keep `directConnection=true` in the connection string (it is already in the strings above). Without it, the driver tries to reach the replica set member by its internal name and your application does not connect.
+</Warning>
+
 ## Changing it
 
-- **Name or memory:** [`PUT /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/update). A memory change only applies the next time the database is started, stopped or restarted, and `restartRequired` is `true` until then.
+- **Name, memory or transactions:** [`PUT /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/update). A memory or transactions change only applies the next time the database is started, stopped or restarted, and `restartRequired` is `true` until then.
 - **Password:** [`POST /v1/databases/{databaseId}/update-credentials`](/api-reference/endpoint/v1/databases/updateCredentials). Applications that use the old password stop connecting until you update them.
 - **Power:** [`start`](/api-reference/endpoint/v1/databases/start), [`stop`](/api-reference/endpoint/v1/databases/stop) and [`restart`](/api-reference/endpoint/v1/databases/restart).
 - **Delete:** [`DELETE /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/delete) removes the database and its data. There is no way to undo it.

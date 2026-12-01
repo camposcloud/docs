@@ -1,6 +1,6 @@
 ---
 title: '/v1/databases/{databaseId}'
-description: 'This endpoint changes the name or the memory of a database.'
+description: 'This endpoint changes the name, the memory or the MongoDB transactions of a database.'
 openapi: 'PUT /v1/databases/{databaseId}'
 ---
 
@@ -9,5 +9,5 @@ openapi: 'PUT /v1/databases/{databaseId}'
 </Warning>
 
 <Note>
-  A memory change is only applied the next time the database is started, stopped or restarted.
+  A memory change, or turning MongoDB transactions (`mongoReplicaSet`) on or off, is only applied the next time the database is started, stopped or restarted. See [transactions in MongoDB](/guides/databases#transactions-in-mongodb).
 </Note>
