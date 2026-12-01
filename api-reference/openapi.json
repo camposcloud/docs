@@ -2755,7 +2755,7 @@
         "tags": [
           "Databases"
         ],
-        "description": "Changes the name and/or the memory of a database. At least one of the two fields is required. For team databases the `canUpdateDatabaseSettings` permission is required.\n\nA new memory value only sets `restartRequired: true`; it is applied the next time the database is started, stopped or restarted.",
+        "description": "Changes the name, the memory or, for MongoDB, the transactions (`mongoReplicaSet`) of a database. At least one field is required. For team databases the `canUpdateDatabaseSettings` permission is required.\n\nA new memory value or a change of `mongoReplicaSet` only sets `restartRequired: true`; it is applied the next time the database is started, stopped or restarted.",
         "parameters": [
           {
             "name": "databaseId",
@@ -2789,6 +2789,11 @@
                     "minimum": 1,
                     "description": "Memory in MB. Must be a JSON number (not a string), at least the minimum allowed for databases (512 MB by default) and must fit in the memory left in the plan.",
                     "example": 512
+                  },
+                  "mongoReplicaSet": {
+                    "type": "boolean",
+                    "description": "Turns transactions (a one-node replica set) on or off. **Only for `mongodb` databases**: any other type answers `400`. Applied on the next start, stop or restart; the data stays. After it is on, connect with `directConnection=true`.",
+                    "example": true
                   }
                 }
               },
@@ -5990,7 +5995,12 @@
           },
           "restartRequired": {
             "type": "boolean",
-            "description": "Whether a change (memory, or the password of a Redis database) is waiting for the next start, stop or restart to be applied.",
+            "description": "Whether a change (memory, transactions of a MongoDB database, or the password of a Redis database) is waiting for the next start, stop or restart to be applied.",
+            "example": false
+          },
+          "mongoReplicaSet": {
+            "type": "boolean",
+            "description": "Whether this `mongodb` database runs as a one-node replica set, so transactions work. Always `false` for the other types. A change is applied on the next start, stop or restart (`restartRequired` is `true` until then).",
             "example": false
           },
           "userId": {
@@ -6183,6 +6193,12 @@
             "pattern": "^[A-Za-z][A-Za-z0-9_]{0,62}$",
             "description": "Name of the initial database. **Required for `mysql` and `postgresql`, not allowed for `mongodb` and `redis`.** Up to 63 letters, numbers or `_`, starting with a letter. Reserved names such as `mysql`, `postgres`, `information_schema` and `admin` are refused.",
             "example": "app_db"
+          },
+          "mongoReplicaSet": {
+            "type": "boolean",
+            "default": false,
+            "description": "Runs a `mongodb` database as a one-node replica set, which transactions and retryable writes require (for example, with Prisma). **Only for `mongodb`, not allowed for the other types.** Defaults to `false`. Connect with `directConnection=true` in the connection string.",
+            "example": false
           }
         }
       },
