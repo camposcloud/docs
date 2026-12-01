@@ -22,6 +22,8 @@ An application needs one of these two, and the runtime decides what you can use:
 | `bun` | `bun <mainFile>` |
 | `python` | `python -u <mainFile>` |
 
+Campos Cloud can offer more runtimes, like Go. [`GET /v1/runtimes`](/api-reference/endpoint/v1/applications/runtimes) lists them with their `startCommand` and `buildCommand`. A runtime with `mainFile: false` starts with its own command (Go: `go build -o server .`, then `./server`), so you send neither `mainFile` nor `startupCommand`.
+
 Send `startupCommand` instead when you need something else, for example `npm run start`. When you send both, `startupCommand` is used.
 
 ## 2. Choose the memory

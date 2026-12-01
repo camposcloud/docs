@@ -5639,7 +5639,7 @@
       },
       "CreateApplication": {
         "type": "object",
-        "description": "Unknown fields are rejected with `400`. Either `mainFile` or `startupCommand` must be provided.",
+        "description": "Unknown fields are rejected with `400`. Either `mainFile` or `startupCommand` must be provided, except on runtimes that do not start from a file (`mainFile: false` in `GET /v1/runtimes`, like Go).",
         "required": [
           "file",
           "appName",
@@ -5675,12 +5675,12 @@
           },
           "mainFile": {
             "type": "string",
-            "description": "The main file of the application. Required unless `startupCommand` is sent.",
+            "description": "The main file of the application. Required unless `startupCommand` is sent or the runtime does not start from a file (`mainFile: false` in `GET /v1/runtimes`).",
             "example": "index.js"
           },
           "startupCommand": {
             "type": "string",
-            "description": "Custom command used to start the application. When omitted, the default of the runtime is used: `node <mainFile>`, `bun <mainFile>` or `python -u <mainFile>`. Required unless `mainFile` is sent.",
+            "description": "Custom command used to start the application. When omitted, the runtime's `startCommand` from `GET /v1/runtimes` is used: `node <mainFile>`, `bun <mainFile>`, `python -u <mainFile>`, or a command of its own like `./server` for Go. Required unless `mainFile` is sent or the runtime does not start from a file.",
             "example": "node index.js"
           },
           "exposedViaWeb": {
@@ -6476,6 +6476,88 @@
                 }
               }
             }
+          },
+          "iconSlug": {
+            "type": "string",
+            "description": "simple-icons name of the runtime's icon; empty when it has none.",
+            "examples": [
+              "go"
+            ]
+          },
+          "mainFile": {
+            "type": "boolean",
+            "description": "Whether projects start by running one file (`mainFile` on create). `false` for runtimes started by a command of their own, like Go."
+          },
+          "startCommand": {
+            "type": "string",
+            "description": "How a project starts when no `startupCommand` is sent. `${mainFile}` stands for the main file.",
+            "examples": [
+              "./server"
+            ]
+          },
+          "buildCommand": {
+            "type": "string",
+            "description": "Build run before starting when no `buildCommand` is sent on create. Empty when there is none.",
+            "examples": [
+              "go build -o server ."
+            ]
+          },
+          "defaultPort": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Port a web project of this runtime usually listens on.",
+            "examples": [
+              8080
+            ]
+          },
+          "memoryMB": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Memory suggested when creating, in MB.",
+            "examples": [
+              256
+            ]
+          },
+          "detectFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Files at the project's root that identify this runtime.",
+            "examples": [
+              [
+                "go.mod"
+              ]
+            ]
+          },
+          "extensions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Extensions of its source files, without the dot.",
+            "examples": [
+              [
+                "go"
+              ]
+            ]
+          },
+          "mainFileCandidates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Usual main files, most likely first (only when `mainFile` is true).",
+            "examples": [
+              [
+                "index.js",
+                "main.js"
+              ]
+            ]
           }
         }
       },
