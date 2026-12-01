@@ -1,10 +1,10 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
+  "theme": "almond",
   "name": "CamposCloud",
   "colors": {
     "primary": "#2464ec",
-    "light": "#2464ec",
+    "light": "#5b8cff",
     "dark": "#2464ec"
   },
   "favicon": "/favicon.svg",
@@ -197,6 +197,12 @@
   "footer": {
     "socials": {
       "discord": "https://discord.gg/camposcloud"
+    }
+  },
+  "background": {
+    "color": {
+      "light": "#fafafa",
+      "dark": "#0b0b0c"
     }
   }
 }
