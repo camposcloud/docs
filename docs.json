@@ -18,7 +18,8 @@
             "pages": [
               "index",
               "quickstart",
-              "guides/cli"
+              "guides/cli",
+              "guides/mcp"
             ]
           },
           {
