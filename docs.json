@@ -104,6 +104,11 @@
                   "api-reference/endpoint/v1/databases/logs",
                   "api-reference/endpoint/v1/databases/metrics",
                   "api-reference/endpoint/v1/databases/insights",
+                  "api-reference/endpoint/v1/databases/backups",
+                  "api-reference/endpoint/v1/databases/createBackup",
+                  "api-reference/endpoint/v1/databases/deleteBackup",
+                  "api-reference/endpoint/v1/databases/restoreBackup",
+                  "api-reference/endpoint/v1/databases/downloadBackup",
                   "api-reference/endpoint/v1/databases/delete"
                 ]
               },
