@@ -1328,7 +1328,7 @@
         "tags": [
           "Teams"
         ],
-        "description": "Creates a team owned by the authenticated user. The name is sent in the URL and there is no request body. Your account must have a subscription, you can own at most 5 teams and you cannot own two teams with the same name.",
+        "description": "Creates a team owned by the authenticated user. The name is sent in the URL and there is no request body. Your account must have a subscription, you can own at most 10 teams and you cannot own two teams with the same name.",
         "parameters": [
           {
             "name": "name",
@@ -1354,7 +1354,7 @@
             }
           },
           "400": {
-            "description": "The name is longer than 50 characters, you already own a team with this name, or you already own 5 teams.",
+            "description": "The name is longer than 50 characters, you already own a team with this name, or you already own 10 teams.",
             "content": {
               "application/json": {
                 "schema": {
