@@ -175,7 +175,7 @@
         },
         {
           "anchor": "Discord Community",
-          "href": "https://discord.gg/camposcloud",
+          "href": "https://discord.gg/qKE6mmX47K",
           "icon": "discord"
         },
         {
@@ -194,7 +194,7 @@
     "links": [
       {
         "label": "Support",
-        "href": "https://discord.gg/camposcloud"
+        "href": "https://discord.gg/qKE6mmX47K"
       }
     ],
     "primary": {
@@ -205,7 +205,7 @@
   },
   "footer": {
     "socials": {
-      "discord": "https://discord.gg/camposcloud"
+      "discord": "https://discord.gg/qKE6mmX47K"
     }
   },
   "background": {
