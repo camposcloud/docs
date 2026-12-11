@@ -13,6 +13,37 @@ An application that is offline is almost always one of four cases. The dashboard
 | Your plan is past its end date | The plan ended and the grace period started | [Renew the plan](#plan-ended) |
 | None of the above | You, a team member or your own code stopped it | Start it again, and check the [logs](/api-reference/endpoint/v1/applications/logs) |
 
+## The "Why did it stop?" button and the error code
+
+When an application is off, the dashboard shows a **Why did it stop?** button next to its address. It tells what CamposCloud recorded the last time the application went off: a crash (with the exit code), running out of memory, crashing again and again right after starting, too many requests, a suspension, the end of the plan, a deploy that failed, or someone turning it off.
+
+Every stop has a code like `ERR-7KQ2MX`. If you need help, open a ticket on [Discord](https://discord.gg/qKE6mmX47K) and send the code: support sees what happened without asking you again. Crashes less than 10 minutes apart are one stop, with one code.
+
+The same records come from the API, kept for 30 days:
+
+```bash
+curl https://api.camposcloud.com/v1/apps/APP_ID/stops \
+  -H "Authorization: Bearer YOUR_API_KEY_HERE"
+```
+
+```json
+{
+  "stops": [
+    {
+      "code": "ERR-7KQ2MX",
+      "kind": "out_of_memory",
+      "at": "2026-12-11T14:03:21.000Z",
+      "application": { "id": "64b0...", "name": "store-api" },
+      "exitCode": 137,
+      "crashes": 1,
+      "summary": "A aplicação usou toda a memória reservada para ela e foi encerrada pelo sistema. ..."
+    }
+  ]
+}
+```
+
+To read one stop by its code, use [`GET /v1/stops/{code}`](/api-reference/endpoint/v1/applications/stopByCode). An exit code of `137` almost always means the application ran out of memory; `1` means its own code ended with an error, which the last lines of the [logs](/api-reference/endpoint/v1/applications/logs) show.
+
 ## Too many requests
 
 To protect the servers and the services your application calls, CamposCloud limits how many requests an application sends **to the same address**. The count is per application and per destination, and it restarts every minute.

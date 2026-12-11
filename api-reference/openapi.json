@@ -4791,6 +4791,157 @@
           }
         }
       }
+    },
+    "/v1/apps/{appId}/stops": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "description": "The latest times the application went off, newest first, with the reason and a code (`ERR-XXXXXX`) to send to support. Records are kept for 30 days. The owner, the owner of its team and its members can read them.",
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "description": "ID of the application.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many, from 1 to 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stops.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "stops"
+                  ],
+                  "properties": {
+                    "stops": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ApplicationStop"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid application ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not found, or you do not have access to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/v1/stops/{code}": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "description": "One stop by its code, as shown in the dashboard's \"Why did it stop?\". Only who can read the application sees it; any other code answers 404.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "description": "The code, like `ERR-7KQ2MX`. Lowercase and without the `ERR-` also work.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "stop"
+                  ],
+                  "properties": {
+                    "stop": {
+                      "$ref": "#/components/schemas/ApplicationStop"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "No stop with this code that you can read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7316,6 +7467,109 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ApplicationStop": {
+        "type": "object",
+        "description": "One time an application went off, and why. Kept for 30 days.",
+        "required": [
+          "code",
+          "kind",
+          "at",
+          "application",
+          "summary"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^ERR-[A-HJKMNP-Z2-9]{6}$",
+            "example": "ERR-7KQ2MX",
+            "description": "The code of this stop. Send it to support so they can see what happened."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "crash",
+              "out_of_memory",
+              "crash_loop",
+              "request_limit",
+              "suspended",
+              "account_suspended",
+              "plan_inactive",
+              "stopped",
+              "deploy_failed"
+            ],
+            "description": "`crash`: the process ended with an error. `out_of_memory`: it used all its memory. `crash_loop`: it crashed 3 or more times within minutes (crashes less than 10 minutes apart are one stop, with one code). `request_limit`: too many requests to the same address. `suspended` / `account_suspended`: the CamposCloud team suspended the application or the account. `plan_inactive`: the plan ended. `stopped`: someone turned it off. `deploy_failed`: a GitHub deploy failed."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it stopped."
+          },
+          "lastAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last crash of the same incident (for `crash`, `out_of_memory` and `crash_loop`)."
+          },
+          "application": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "exitCode": {
+            "type": "integer",
+            "description": "Exit code of the process, when it crashed. 137 usually means it ran out of memory."
+          },
+          "crashes": {
+            "type": "integer",
+            "description": "How many crashes the incident had."
+          },
+          "limitPerMinute": {
+            "type": "integer",
+            "description": "`request_limit`: the requests per minute allowed to one address."
+          },
+          "domain": {
+            "type": "string",
+            "description": "`request_limit`: the address the application kept calling."
+          },
+          "reason": {
+            "type": "string",
+            "description": "`suspended` / `account_suspended`: the reason the team wrote."
+          },
+          "commit": {
+            "type": "string",
+            "description": "`deploy_failed`: the commit of the deploy."
+          },
+          "deployReason": {
+            "type": "string",
+            "description": "`deploy_failed`: why the deploy failed, as in the deploy history."
+          },
+          "by": {
+            "type": "string",
+            "description": "`stopped`: the name of who turned it off."
+          },
+          "via": {
+            "type": "string",
+            "enum": [
+              "panel",
+              "api"
+            ],
+            "description": "`stopped`: from the dashboard or from the API."
+          },
+          "summary": {
+            "type": "string",
+            "description": "One sentence, in Portuguese, explaining the stop."
           }
         }
       }

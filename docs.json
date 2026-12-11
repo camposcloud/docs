@@ -72,6 +72,8 @@
                   "api-reference/endpoint/v1/applications/restart",
                   "api-reference/endpoint/v1/applications/logs",
                   "api-reference/endpoint/v1/applications/metrics",
+                  "api-reference/endpoint/v1/applications/stops",
+                  "api-reference/endpoint/v1/applications/stopByCode",
                   "api-reference/endpoint/v1/applications/runtimes",
                   "api-reference/endpoint/v1/applications/deployLog",
                   "api-reference/endpoint/v1/applications/redeploy",
