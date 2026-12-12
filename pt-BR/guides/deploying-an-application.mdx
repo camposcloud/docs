@@ -1,0 +1,146 @@
+---
+title: 'Publicar uma aplicação'
+description: 'Crie uma aplicação a partir de um arquivo zip ou de um repositório do GitHub, coloque na web e mude depois.'
+icon: 'cloud-arrow-up'
+---
+
+Este guia acompanha uma aplicação do primeiro envio até a primeira mudança. Cada campo está descrito em [`POST /v1/apps/create`](/api-reference/endpoint/v1/applications/create).
+
+## Antes de começar
+
+- Uma [API Key](/pt-BR/api-reference/authentication).
+- Memória sobrando no seu plano. A memória que você dá a uma aplicação sai do plano, junto com a dos seus bancos.
+- O seu projeto num arquivo `.zip` de até 100 MB. As pastas `node_modules` dentro dele são descartadas, e as dependências são instaladas de novo na plataforma.
+
+## 1. Escolha como ela inicia
+
+Uma aplicação precisa de um destes dois, e a linguagem decide o que você pode usar:
+
+| `runtimeEnvironment` | Comando quando você manda só `mainFile` |
+| --- | --- |
+| `nodejs` | `node <mainFile>` |
+| `bun` | `bun <mainFile>` |
+| `python` | `python -u <mainFile>` |
+
+A Campos Cloud pode oferecer mais linguagens, como Go. [`GET /v1/runtimes`](/api-reference/endpoint/v1/applications/runtimes) lista todas, com o `startCommand` e o `buildCommand` de cada uma. Uma linguagem com `mainFile: false` inicia com o próprio comando (Go: `go build -o server .`, depois `./server`), então você não manda nem `mainFile` nem `startupCommand`.
+
+Mande `startupCommand` quando precisar de outra coisa, por exemplo `npm run start`. Quando você manda os dois, vale o `startupCommand`.
+
+## 2. Escolha a memória
+
+`memoryMB` é obrigatório. Precisa ser pelo menos o mínimo da plataforma (256 MB por padrão) e caber na memória que sobra no seu plano. Quando não cabe, o pedido é recusado, então liste antes suas aplicações e bancos: tanto [`GET /v1/apps`](/api-reference/endpoint/v1/applications/list) quanto [`GET /v1/databases`](/api-reference/endpoint/v1/databases/list) devolvem `totalUsedRAM`.
+
+## 3. Decida se ela fica na web
+
+Uma aplicação que só roda em segundo plano, como um bot, não precisa estar na web. Deixe `exposedViaWeb` de fora.
+
+Para colocar na web, mande todos estes:
+
+- `exposedViaWeb`: `true`.
+- `port`: a porta em que o seu código escuta, de 1 a 65535.
+- `assignedSubdomain`: letras minúsculas, números e hífens, até 63 caracteres, sem uso por outra aplicação. O endereço fica `https://<subdominio>.camposcloud.app`.
+
+<Warning>
+  O seu código precisa escutar na mesma `port` que você manda, senão a plataforma não chega até ele.
+</Warning>
+
+## 4. Crie
+
+<CodeGroup>
+```bash curl
+curl -X POST https://api.camposcloud.com/v1/apps/create \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN" \
+  -F "file=@my-app.zip" \
+  -F "appName=my-api" \
+  -F "runtimeEnvironment=nodejs" \
+  -F "mainFile=index.js" \
+  -F "memoryMB=256" \
+  -F "exposedViaWeb=true" \
+  -F "port=3000" \
+  -F "assignedSubdomain=my-api" \
+  -F 'environmentVariables=[{"key":"NODE_ENV","value":"production"}]'
+```
+
+```python Python
+import json
+import os
+import requests
+
+with open("my-app.zip", "rb") as zip_file:
+    response = requests.post(
+        "https://api.camposcloud.com/v1/apps/create",
+        headers={"Authorization": f"Bearer {os.environ['CAMPOSCLOUD_TOKEN']}"},
+        files={"file": zip_file},
+        data={
+            "appName": "my-api",
+            "runtimeEnvironment": "nodejs",
+            "mainFile": "index.js",
+            "memoryMB": 256,
+            "exposedViaWeb": "true",
+            "port": 3000,
+            "assignedSubdomain": "my-api",
+            "environmentVariables": json.dumps([{"key": "NODE_ENV", "value": "production"}]),
+        },
+        timeout=120,
+    )
+response.raise_for_status()
+print(response.json())
+```
+</CodeGroup>
+
+O pedido é `multipart/form-data`, então `environmentVariables` vai como **texto em JSON**, não como campos separados.
+
+<Warning>
+  Uma variável de ambiente com `value` vazio faz o pedido falhar com `500`. Deixe a variável de fora.
+</Warning>
+
+<Note>
+  Este endpoint aceita um pedido a cada 3 segundos. Veja os [limites](/pt-BR/api-reference/api-limits).
+</Note>
+
+### A partir de um repositório do GitHub
+
+Para publicar a partir de um repositório em vez de um zip, deixe `file` de fora e mande juntos `installationId`, `repositoryOwner`, `repositoryName`, `repositoryId` e `branch` (os cinco ou nenhum). A instalação precisa ser uma instalação do GitHub App ligada à sua conta no painel.
+
+## 5. Espere ficar pronta
+
+Uma aplicação nova começa com `status: "creating"` enquanto a plataforma a prepara. Leia com [`GET /v1/apps/{appId}`](/api-reference/endpoint/v1/applications/appId) até o status mudar:
+
+| `status` | Significado |
+| --- | --- |
+| `creating` | Sendo preparada. Espere: ações nela são recusadas até terminar. |
+| `active` | Pronta. Ela roda quando `currentResourceMetrics.online` é `true`. |
+| `error` | Falhou ao refazer o contêiner. Leia os [logs](/api-reference/endpoint/v1/applications/logs) e corrija a causa. |
+| `suspended` | Desligada pela equipe. Veja [por que uma aplicação parou](/pt-BR/guides/why-an-application-stopped). |
+
+Depois acompanhe a saída da aplicação com [`GET /v1/apps/{appId}/logs`](/api-reference/endpoint/v1/applications/logs).
+
+## Mudando depois
+
+[`POST /v1/apps/{appId}/update`](/api-reference/endpoint/v1/applications/update) muda só os campos que você manda. A maioria das mudanças **não vale na hora**: a resposta traz `restartRequired: true`, e as configurações novas valem na próxima vez que você iniciar ou reiniciar a aplicação.
+
+<Steps>
+  <Step title="Mude as configurações">
+    Mude a memória, o comando de início, a porta ou as variáveis.
+  </Step>
+  <Step title="Aplique">
+    Chame [`restart`](/api-reference/endpoint/v1/applications/restart). `restartRequired` volta a `false`.
+  </Step>
+</Steps>
+
+<Warning>
+  `environmentVariables` substitui a lista **inteira**. Deixe o campo de fora para manter as variáveis atuais; mande `[]` para remover todas.
+</Warning>
+
+Para mudar o código, mande um zip com [`POST /v1/apps/{appId}/upload`](/api-reference/endpoint/v1/filesystem/uploadFile), que é extraído na pasta que você escolher, e reinicie. Arquivos soltos podem ser mudados com os [endpoints de arquivos](/api-reference/endpoint/v1/filesystem/getFiles). Para guardar os arquivos, use [`GET /v1/apps/{appId}/download`](/api-reference/endpoint/v1/filesystem/downloadFile).
+
+## Próximos passos
+
+<Columns cols={2}>
+  <Card title="Bancos de dados" icon="database" href="/pt-BR/guides/databases">
+    Crie um banco e conecte sua aplicação a ele.
+  </Card>
+  <Card title="Solução de problemas" icon="wrench" href="/pt-BR/guides/troubleshooting">
+    A aplicação está offline ou o pedido falhou.
+  </Card>
+</Columns>

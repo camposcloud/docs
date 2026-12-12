@@ -1,0 +1,60 @@
+---
+title: 'Docs para IA'
+description: 'Entregue a documentação inteira da CamposCloud em texto puro a um assistente de IA, para ele escrever código com a API de verdade.'
+icon: 'sparkles'
+---
+
+Se você programa com a ajuda de um assistente de IA (ChatGPT, Claude, Cursor, Copilot e outros), entregue esta documentação a ele. Assim ele responde sobre a API da CamposCloud com os endpoints, campos e erros reais, em vez de adivinhar.
+
+Os arquivos abaixo são gerados a partir destas páginas e mudam toda vez que a documentação muda.
+
+<Note>
+  Os arquivos estão em inglês. Isso não atrapalha: você pode conversar com o assistente em português normalmente.
+</Note>
+
+## Os arquivos
+
+| Arquivo | O que tem | Quando usar |
+| --- | --- | --- |
+| [`/llms-full.txt`](https://docs.camposcloud.com/llms-full.txt) | Todos os guias e todos os endpoints da API num arquivo de texto só. | Na maioria das vezes. Cole o arquivo, ou o link dele, no seu assistente. |
+| [`/llms.txt`](https://docs.camposcloud.com/llms.txt) | Um índice de todas as páginas, com uma linha sobre cada uma e o link do texto dela. | Quando o assistente abre links sozinho e você quer economizar espaço. |
+| [`/api-reference/openapi.json`](https://docs.camposcloud.com/api-reference/openapi.json) | A descrição OpenAPI da API. | Para ferramentas que geram um cliente ou importam uma API, como o Postman. |
+
+Qualquer página também abre em Markdown quando você põe `.md` no fim do endereço. Por exemplo, [`docs.camposcloud.com/pt-BR/quickstart.md`](https://docs.camposcloud.com/pt-BR/quickstart.md) é o [Início rápido](/pt-BR/quickstart) em texto puro.
+
+## Use no seu assistente
+
+<Steps>
+  <Step title="Entregue a documentação">
+    Se o seu assistente abre links, mande o endereço `https://docs.camposcloud.com/llms-full.txt`. Se não abre, abra o arquivo, copie tudo e cole na conversa, ou anexe como arquivo.
+  </Step>
+  <Step title="Diga o que quer construir">
+    Peça o código e diga a linguagem. Por exemplo:
+
+    ```text
+    Usando a documentação da CamposCloud acima, escreva um script em Node.js
+    que liste minhas aplicações e reinicie as que estão paradas.
+    Leia a API Key da variável de ambiente CAMPOSCLOUD_TOKEN.
+    ```
+  </Step>
+  <Step title="Confira antes de rodar">
+    Leia o código que ele escreveu, principalmente o que apaga aplicações, arquivos ou bancos. Teste antes com uma cópia ou uma aplicação de teste.
+  </Step>
+</Steps>
+
+<Warning>
+  Nunca cole sua API Key numa conversa com um assistente. Guarde numa variável de ambiente e peça um código que leia de lá.
+</Warning>
+
+## Em editores de código
+
+Editores com IA costumam deixar você adicionar documentação que eles leem sozinhos:
+
+- **Cursor:** adicione `https://docs.camposcloud.com/llms-full.txt` como doc nas configurações do Cursor e cite com `@Docs` no chat.
+- **Outros editores e agentes:** ponha o link do `llms-full.txt` no arquivo de instruções do projeto (como `AGENTS.md`, `CLAUDE.md` ou `.github/copilot-instructions.md`), para toda conversa já começar com ele.
+
+Prefira o link a uma cópia salva no projeto: o link tem sempre a versão atual da API.
+
+## Deixe o assistente agir na sua conta
+
+Esses arquivos ensinam o assistente a **escrever código** para a API. Se você quer que o próprio assistente crie, reinicie ou olhe suas aplicações e bancos enquanto vocês conversam, conecte-o pelo [servidor MCP](/pt-BR/guides/mcp).

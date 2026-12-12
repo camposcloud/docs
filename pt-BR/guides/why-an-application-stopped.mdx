@@ -1,0 +1,109 @@
+---
+title: 'Por que uma aplicação parou'
+description: 'Os motivos que fazem a CamposCloud desligar uma aplicação, como diferenciar e o que fazer em cada caso.'
+icon: 'power-off'
+---
+
+Uma aplicação offline quase sempre cai num destes quatro casos. O painel diz qual é com uma mensagem quando você abre a aplicação, e a API mostra a mesma informação, então você não precisa abrir ticket para descobrir.
+
+| O que você vê | Motivo | O que fazer |
+| --- | --- | --- |
+| `shutdownNotice` na aplicação | Ela mandou requisições demais para o mesmo endereço | [Corrija a causa e inicie de novo](#requisições-demais) |
+| `status` é `suspended` | A equipe da CamposCloud suspendeu | [Leia o motivo e fale com o suporte](#suspensa-pela-equipe) |
+| O seu plano passou da data de fim | O plano acabou e o período de carência começou | [Renove o plano](#plano-encerrado) |
+| Nenhum dos acima | Você, alguém do time ou o seu próprio código parou | Inicie de novo e confira os [logs](/api-reference/endpoint/v1/applications/logs) |
+
+## O botão "Por que parou?" e o código de erro
+
+Quando uma aplicação está desligada, o painel mostra um botão **Por que parou?** ao lado do endereço dela. Ele conta o que a CamposCloud registrou na última vez que a aplicação desligou: uma queda (com o código de saída), falta de memória, quedas seguidas logo depois de iniciar, requisições demais, uma suspensão, o fim do plano, um deploy que falhou ou alguém desligando.
+
+Toda parada tem um código como `ERR-7KQ2MX`. Se precisar de ajuda, abra um ticket no [Discord](https://discord.gg/qKE6mmX47K) e mande o código: o suporte vê o que aconteceu sem perguntar de novo. Quedas com menos de 10 minutos entre elas contam como uma parada só, com um código só.
+
+Os mesmos registros vêm pela API, guardados por 30 dias:
+
+```bash
+curl https://api.camposcloud.com/v1/apps/APP_ID/stops \
+  -H "Authorization: Bearer SUA_API_KEY_AQUI"
+```
+
+```json
+{
+  "stops": [
+    {
+      "code": "ERR-7KQ2MX",
+      "kind": "out_of_memory",
+      "at": "2026-12-11T14:03:21.000Z",
+      "application": { "id": "64b0...", "name": "store-api" },
+      "exitCode": 137,
+      "crashes": 1,
+      "summary": "A aplicação usou toda a memória reservada para ela e foi encerrada pelo sistema. ..."
+    }
+  ]
+}
+```
+
+Para ler uma parada pelo código, use [`GET /v1/stops/{code}`](/api-reference/endpoint/v1/applications/stopByCode). Um código de saída `137` quase sempre quer dizer que a memória da aplicação acabou; `1` quer dizer que o próprio código dela terminou com erro, que aparece nas últimas linhas dos [logs](/api-reference/endpoint/v1/applications/logs).
+
+## Requisições demais
+
+Para proteger os servidores e os serviços que a sua aplicação chama, a CamposCloud limita quantas requisições uma aplicação manda **para o mesmo endereço**. A conta é por aplicação e por destino, e recomeça a cada minuto.
+
+- **Limite:** 1000 requisições por minuto para o mesmo endereço.
+- **Quando passa:** a aplicação é desligada na hora, sem esperar a requisição em andamento.
+- **O que você vê:** uma mensagem no painel quando abre a aplicação (uma vez por ocorrência, e depois como faixa), e um `shutdownNotice` na API:
+
+```json
+{
+  "status": "active",
+  "shutdownNotice": {
+    "kind": "request_limit",
+    "limitPerMinute": 1000,
+    "domain": "api.example.com",
+    "stoppedAt": "2026-11-16T14:03:21.000Z"
+  }
+}
+```
+
+`domain` é o endereço que a aplicação estava chamando. Comece olhando o código que fala com ele.
+
+As causas mais comuns são:
+
+- um loop sem pausa entre as chamadas;
+- um bot repetindo a mesma chamada sem parar;
+- uma reconexão que tenta de novo na hora, em vez de esperar mais a cada falha.
+
+Corrija e inicie a aplicação de novo pelo painel ou com [`POST /v1/apps/{appId}/start`](/api-reference/endpoint/v1/applications/start). Iniciar remove o aviso.
+
+<Tip>
+  Quando repetir uma chamada que falhou, espere mais a cada tentativa (1 s, 2 s, 4 s...) e pare depois de algumas. Só isso evita a maioria dos casos.
+</Tip>
+
+<Note>
+  Bater neste limite não apaga nada. Se acontecer de novo sem mudança do seu lado, fale com o suporte no [Discord](https://discord.gg/qKE6mmX47K) e diga o nome da aplicação e o `domain`.
+</Note>
+
+## Suspensa pela equipe
+
+A CamposCloud suspende uma conta ou uma aplicação quando ela descumpre os termos de uso. A suspensão é sempre feita por uma pessoa da equipe, que escreve o motivo.
+
+- Na API, a aplicação tem `status: "suspended"` e um objeto `suspension` com o `reason`.
+- No painel, a conta ou a aplicação mostra uma mensagem com o mesmo motivo.
+- Uma aplicação suspensa **não pode ser iniciada nem mudada**, e iniciar devolve erro. Você ainda pode listar e baixar os arquivos dela e apagar a aplicação.
+- Quando a conta inteira é suspensa, todas as aplicações e bancos da conta são desligados.
+
+Para tirar a suspensão, fale com o suporte no [Discord](https://discord.gg/qKE6mmX47K) com o motivo que aparece no painel.
+
+## Plano encerrado
+
+Quando o seu plano chega à data de fim, a conta entra num **período de carência de 7 dias**. Nesse tempo:
+
+- suas aplicações e bancos ficam desligados, mas guardados;
+- você ainda pode renovar o plano, e nada foi apagado;
+- os backups das suas aplicações continuam disponíveis para baixar no painel e ficam guardados por mais 7 dias depois da exclusão. Bancos não têm backup aqui: exporte seus dados antes do fim do período se precisar;
+- se o plano não for renovado até o fim do período, aplicações e bancos são **apagados**.
+
+O painel avisa nos últimos 3 dias do plano, e de novo durante a carência, com o tempo que falta. Você também recebe um e-mail quando o plano acaba e outro 3 dias antes da exclusão. Depois de renovar, inicie suas aplicações de novo.
+
+<Warning>
+  Iniciar uma aplicação enquanto o plano não está ativo devolve `403`.
+</Warning>

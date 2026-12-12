@@ -1,0 +1,62 @@
+---
+title: 'Solução de problemas'
+description: 'Ache a causa de uma aplicação offline, de um pedido que falhou ou de uma mudança que não valeu.'
+icon: 'wrench'
+---
+
+Comece pelo sintoma. Cada resposta leva à página com os detalhes.
+
+## A aplicação está offline
+
+<Steps>
+  <Step title="Leia o estado dela">
+    Chame [`GET /v1/apps/{appId}`](/api-reference/endpoint/v1/applications/appId) e olhe `status`, `currentResourceMetrics.online`, `suspension` e `shutdownNotice`.
+  </Step>
+  <Step title="Compare com o que achou">
+    | Você vê | Quer dizer |
+    | --- | --- |
+    | `status: "suspended"` | A equipe desligou. [Leia o motivo](/pt-BR/guides/why-an-application-stopped#suspensa-pela-equipe). |
+    | `shutdownNotice` | Ela mandou requisições demais para um endereço. [Corrija e inicie de novo](/pt-BR/guides/why-an-application-stopped#requisições-demais). |
+    | `status: "creating"` | Ainda sendo preparada. Espere. |
+    | `status: "error"` | Falhou ao refazer o contêiner. Leia os logs. |
+    | `online: false` e nada acima | Ela foi parada, ou o seu código terminou. Confira o plano e os logs. |
+  </Step>
+  <Step title="Confira o seu plano">
+    Quando o plano acaba, aplicações e bancos são desligados. Veja [plano encerrado](/pt-BR/guides/why-an-application-stopped#plano-encerrado).
+  </Step>
+  <Step title="Leia os logs">
+    Acompanhe [`GET /v1/apps/{appId}/logs`](/api-reference/endpoint/v1/applications/logs) e inicie a aplicação de novo. As últimas linhas antes de parar costumam mostrar o erro do seu código.
+  </Step>
+</Steps>
+
+## Uma mudança não valeu
+
+A maioria das mudanças feitas com [`update`](/api-reference/endpoint/v1/applications/update) só vale no próximo início ou reinício. Olhe `restartRequired` na resposta: quando é `true`, chame [`restart`](/api-reference/endpoint/v1/applications/restart). Nos bancos, a memória funciona do mesmo jeito.
+
+## O pedido falhou
+
+Use o status HTTP, e não a mensagem, para decidir o que fazer.
+
+| Status | Causas comuns | O que fazer |
+| --- | --- | --- |
+| `400` | Um campo faltando, um campo que não está documentado, um ID inválido, ou uma ação numa aplicação que não está `active`. | Compare o seu corpo com a página do endpoint. Aplicações `creating`, `suspended` ou em `error` recusam ações. |
+| `401` | A API Key falta, está mal formada ou foi trocada por uma mais nova. | Veja [erros de autenticação](/pt-BR/api-reference/authentication#erros-de-autenticação). |
+| `403` | O dono não tem plano ativo, a conta está suspensa, ou falta uma permissão de time. | Confira o plano e a [permissão](/pt-BR/api-reference/introduction#times-e-permissões) que o endpoint pede. |
+| `404` | O recurso não existe, ou você não tem acesso a ele. | Confira o ID e se a aplicação é sua ou do seu time. |
+| `429` | Passou de um [limite de requisições](/pt-BR/api-reference/api-limits). | Espere os segundos do `Retry-After`. |
+| `500` | Alguns casos previsíveis terminam aqui, como iniciar uma aplicação que já está rodando. | Veja as notas na página do endpoint. |
+| `503` | Nenhum nó disponível para receber uma aplicação nova. | Tente de novo em alguns minutos. |
+
+<Tip>
+  Antes de iniciar uma aplicação, confira `currentResourceMetrics.online`. Iniciar uma que já está rodando devolve `500`.
+</Tip>
+
+## A aplicação não alcança um serviço
+
+Se funciona por um tempo e depois para, você pode estar batendo no limite de requisições para o mesmo endereço. Veja [requisições demais](/pt-BR/guides/why-an-application-stopped#requisições-demais).
+
+Para chegar ao seu banco, use o `host` e a `port` de `connection` e a senha que você guardou. Veja [bancos de dados](/pt-BR/guides/databases#conecte-sua-aplicação).
+
+## Ainda travado
+
+Pergunte no [Discord](https://discord.gg/qKE6mmX47K). Diga o nome da aplicação, o que você chamou e o status que recebeu, e nunca mande a sua API Key nem a senha de um banco.

@@ -1,0 +1,126 @@
+---
+title: 'Introdução'
+description: 'Tudo o que você precisa saber antes da sua primeira requisição à API da CamposCloud.'
+icon: 'book-open'
+---
+
+<Info>
+  Programando com IA? Esta documentação inteira também existe em texto puro em [docs.camposcloud.com/llms-full.txt](https://docs.camposcloud.com/llms-full.txt), gerado a partir destas páginas. Entregue ao seu assistente e ele responde sobre a API sem inventar endpoint. [Como usar](/pt-BR/guides/docs-for-ai).
+</Info>
+
+<Note>
+  As páginas de cada endpoint, logo abaixo no menu, ainda estão em inglês.
+</Note>
+
+## URL base
+
+Todos os endpoints da API respondem por HTTPS nesta URL base:
+
+```
+https://api.camposcloud.com/v1
+```
+
+## Autenticação
+
+Todos os endpoints da API são autenticados com a sua API Key, enviada como token Bearer no cabeçalho `Authorization`. Veja [Autenticação](/pt-BR/api-reference/authentication) para saber como conseguir uma.
+
+```bash
+curl https://api.camposcloud.com/v1/users/@me \
+  -H "Authorization: Bearer SUA_API_KEY_AQUI"
+```
+
+## Requisições
+
+- O corpo das requisições vai em JSON (`Content-Type: application/json`), menos nos endpoints que recebem um arquivo (`POST /v1/apps/create` e `POST /v1/apps/{appId}/upload`), que usam `multipart/form-data`.
+- Os IDs (aplicações, times, usuários) são textos hexadecimais de 24 caracteres.
+- Alguns endpoints recusam campos que não conhecem com erro `400`, então mande só os campos documentados.
+
+## Respostas
+
+As respostas de sucesso são em JSON, menos `GET /v1/apps/{appId}/download`, que devolve um arquivo zip.
+
+## Erros
+
+Todo erro volta com o status HTTP correspondente e um corpo JSON com um único campo `error`:
+
+```json
+{
+  "error": "Application not found."
+}
+```
+
+Muitos erros também trazem um `code`, um identificador estável, e às vezes campos a mais com detalhes:
+
+```json
+{
+  "error": "A memória total excede o limite do seu plano.",
+  "code": "PLAN_MEMORY_LIMIT",
+  "requestedMB": 1024,
+  "availableMB": 256
+}
+```
+
+<Note>
+  As mensagens de erro são para pessoas e podem vir em inglês ou em português, conforme o endpoint. No seu código, use o status HTTP e, quando houver, o `code`, nunca a mensagem.
+</Note>
+
+| Status | Significado |
+| --- | --- |
+| `400` | O pedido é inválido: um parâmetro falta, está no formato errado ou não é aceito. |
+| `401` | A API Key falta ou é inválida. |
+| `403` | Você não pode fazer a ação (não é o dono, falta permissão no time ou não há plano ativo). |
+| `404` | O recurso não existe, ou não é seu e você não está no time dele. |
+| `429` | Passou de um [limite de requisições](/pt-BR/api-reference/api-limits). |
+| `500` | Erro inesperado. Algumas situações previsíveis também terminam aqui, por exemplo iniciar uma aplicação que já está rodando ou ler um arquivo que não existe. Elas estão listadas em cada endpoint. |
+| `503` | Nenhum nó disponível para receber uma aplicação nova. |
+
+## Paginação
+
+`GET /v1/apps` é paginado. Devolve 10 aplicações por página por padrão e aceita os parâmetros `page` e `limit` na URL. A resposta traz um objeto `pagination`:
+
+```json
+{
+  "applications": [],
+  "totalUsedRAM": 768,
+  "pagination": {
+    "totalItems": 12,
+    "totalPages": 2,
+    "currentPage": 1,
+    "itemsPerPage": 10,
+    "hasNextPage": true,
+    "hasPrevPage": false
+  }
+}
+```
+
+Continue pedindo a próxima página enquanto `hasNextPage` for `true`.
+
+## Times e permissões
+
+Aplicações e bancos podem pertencer a um time. O dono do time pode tudo; os membros só podem o que as permissões deles deixam. A permissão que cada endpoint pede está na descrição dele. Os times também têm cargos (conjuntos de permissões com nome, devolvidos em `roles`); você pode convidar alguém com um cargo pelo `roleId`.
+
+| Permissão | Permite |
+| --- | --- |
+| `canCreateApplication` | Criar aplicações no time. |
+| `canDeleteApplication` | Apagar aplicações do time. |
+| `canUpdateApplicationSettings` | Mudar as configurações das aplicações do time. |
+| `canChangeStatusApplication` | Iniciar, parar e reiniciar aplicações do time. |
+| `canSeeApplicationFiles` | Listar, ler e baixar arquivos das aplicações do time. |
+| `canEditApplicationFiles` | Enviar arquivos para as aplicações do time. |
+| `canDeleteApplicationFiles` | Apagar arquivos das aplicações do time. |
+| `canManageApplicationBackup` | Gerenciar os backups das aplicações do time. |
+| `canCreateDatabase` | Criar bancos no time. |
+| `canDeleteDatabase` | Apagar bancos do time. |
+| `canUpdateDatabaseSettings` | Mudar as configurações dos bancos do time. |
+| `canChangeStatusDatabase` | Iniciar, parar e reiniciar bancos do time. |
+| `canSeeApplicationLogs` | Ler o console (logs) das aplicações do time. |
+| `canSeeApplicationEnv` | Ver as variáveis de ambiente das aplicações do time. |
+| `canEditApplicationEnv` | Mudar as variáveis de ambiente das aplicações do time. |
+| `canManageApplicationDomains` | Mudar o subdomínio e o domínio próprio das aplicações do time. |
+| `canDeployApplication` | Publicar aplicações do time (deploys do GitHub). |
+| `canSeeDatabaseCredentials` | Ver as credenciais dos bancos do time. |
+| `canManageMembers` | Convidar e remover membros e mudar as permissões deles, como o dono. |
+
+<Warning>
+  Mudar as permissões de um membro troca o conjunto inteiro: uma permissão que não é enviada vira `false`. Leia antes as permissões atuais e mande todas.
+</Warning>

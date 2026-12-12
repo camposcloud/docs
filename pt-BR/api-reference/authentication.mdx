@@ -1,0 +1,58 @@
+---
+title: 'Autenticação'
+description: 'Como conseguir a sua API Key e se autenticar na API da CamposCloud.'
+icon: 'key'
+---
+
+Entre no [Painel](https://camposcloud.com/dashboard/applications), clique em "Sua conta" e procure o menu "Desenvolvedor". Depois clique em **"Gerar nova API Key"**.
+
+<Note>
+  Guarde a sua API Key: ela não aparece de novo. Se você perder, vai precisar gerar outra.
+</Note>
+
+<Warning>
+  Cada conta tem uma API Key só. Gerar uma nova invalida a anterior na hora.
+</Warning>
+
+<Danger type="alert">
+  Não compartilhe a sua API Key com ninguém. Ela é uma chave secreta que dá acesso à sua conta.
+</Danger>
+
+## Usando a API Key
+
+Para usar a API Key, ponha no cabeçalho `Authorization` das suas requisições, com o esquema `Bearer`. O formato é este:
+
+```json
+{
+  "Authorization": "Bearer SUA_API_KEY_AQUI"
+}
+```
+
+Por exemplo, com cURL:
+
+```bash
+curl https://api.camposcloud.com/v1/users/@me \
+  -H "Authorization: Bearer SUA_API_KEY_AQUI"
+```
+
+<Note>
+  A API Key tem duas partes separadas por dois-pontos (`:`). Mande sempre o valor completo, exatamente como apareceu no Painel.
+</Note>
+
+## Erros de autenticação
+
+Quando o pedido não pode ser autenticado, a API responde com o status `401` e um corpo JSON com um campo `error`:
+
+```json
+{
+  "error": "Invalid developer token"
+}
+```
+
+| `error` | Causa |
+| --- | --- |
+| `Missing or malformed authorization header` | O cabeçalho `Authorization` falta ou não começa com `Bearer `. |
+| `Missing developer token in authorization header` | O cabeçalho não tem token depois de `Bearer `. |
+| `Invalid developer token format` | O token não tem as duas partes separadas por dois-pontos. |
+| `Developer token not found or invalid` | A conta do token não existe ou não tem API Key. |
+| `Invalid developer token` | O token não bate com a API Key atual da conta (por exemplo, uma mais nova foi gerada). |
