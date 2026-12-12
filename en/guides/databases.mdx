@@ -4,7 +4,7 @@ description: 'Create a MySQL, PostgreSQL, MongoDB or Redis database and connect 
 icon: 'database'
 ---
 
-CamposCloud runs **MySQL**, **PostgreSQL**, **MongoDB** and **Redis** databases. Each one is its own instance with its own memory, which is taken from the same plan as your applications. Every field is described in [`POST /v1/databases/create`](/api-reference/endpoint/v1/databases/create).
+CamposCloud runs **MySQL**, **PostgreSQL**, **MongoDB** and **Redis** databases. Each one is its own instance with its own memory, which is taken from the same plan as your applications. Every field is described in [`POST /v1/databases/create`](/en/api-reference/endpoint/v1/databases/create).
 
 ## What each type needs
 
@@ -46,7 +46,7 @@ curl -X POST https://api.camposcloud.com/v1/databases/create \
 
 ## Wait until it is ready
 
-The database starts as `creating`. Read it with [`GET /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/databaseId) until it is `active`; only then does `connection` hold the address to use.
+The database starts as `creating`. Read it with [`GET /v1/databases/{databaseId}`](/en/api-reference/endpoint/v1/databases/databaseId) until it is `active`; only then does `connection` hold the address to use.
 
 | `status` | Meaning |
 | --- | --- |
@@ -74,19 +74,19 @@ Put the string in an [environment variable](/en/guides/deploying-an-application#
 
 ## Changing it
 
-- **Name or memory:** [`PUT /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/update). A memory change only applies the next time the database is started, stopped or restarted, and `restartRequired` is `true` until then.
-- **Password:** [`POST /v1/databases/{databaseId}/update-credentials`](/api-reference/endpoint/v1/databases/updateCredentials). Applications that use the old password stop connecting until you update them.
-- **Power:** [`start`](/api-reference/endpoint/v1/databases/start), [`stop`](/api-reference/endpoint/v1/databases/stop) and [`restart`](/api-reference/endpoint/v1/databases/restart).
-- **Delete:** [`DELETE /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/delete) removes the database and its data. There is no way to undo it.
+- **Name or memory:** [`PUT /v1/databases/{databaseId}`](/en/api-reference/endpoint/v1/databases/update). A memory change only applies the next time the database is started, stopped or restarted, and `restartRequired` is `true` until then.
+- **Password:** [`POST /v1/databases/{databaseId}/update-credentials`](/en/api-reference/endpoint/v1/databases/updateCredentials). Applications that use the old password stop connecting until you update them.
+- **Power:** [`start`](/en/api-reference/endpoint/v1/databases/start), [`stop`](/en/api-reference/endpoint/v1/databases/stop) and [`restart`](/en/api-reference/endpoint/v1/databases/restart).
+- **Delete:** [`DELETE /v1/databases/{databaseId}`](/en/api-reference/endpoint/v1/databases/delete) removes the database and its data. There is no way to undo it.
 
 ## Backups
 
 Every database is backed up **once a day**, and the copies of the last 7 days are kept. You can also make up to 4 copies of your own, kept until you delete them. A backup is made by the database itself (`mysqldump`, `pg_dump`, `mongodump`, or Redis' RDB file) while it keeps running, then gzipped, encrypted and stored off the server. Backups do not use your plan's space; each copy can be up to 5 GB gzipped.
 
-- **List them:** [`GET /v1/databases/{databaseId}/backups`](/api-reference/endpoint/v1/databases/backups).
-- **Back up now:** [`POST /v1/databases/{databaseId}/backups`](/api-reference/endpoint/v1/databases/createBackup). It runs in the background; list the backups to see when it is `done`.
-- **Download:** [`GET .../backups/{backupId}/download`](/api-reference/endpoint/v1/databases/downloadBackup) gives a link that works once, for 5 minutes. The file is `.sql.gz` for MySQL and PostgreSQL, `.archive.gz` for MongoDB (open it with `mongorestore --gzip --archive=<file>`) and `.rdb.gz` for Redis.
-- **Restore:** [`POST .../backups/{backupId}/restore`](/api-reference/endpoint/v1/databases/restoreBackup) replaces all the data of the database with the backup's. A copy of the database as it is is taken first, so you can go back to it. Send the database's name in `confirm`.
+- **List them:** [`GET /v1/databases/{databaseId}/backups`](/en/api-reference/endpoint/v1/databases/backups).
+- **Back up now:** [`POST /v1/databases/{databaseId}/backups`](/en/api-reference/endpoint/v1/databases/createBackup). It runs in the background; list the backups to see when it is `done`.
+- **Download:** [`GET .../backups/{backupId}/download`](/en/api-reference/endpoint/v1/databases/downloadBackup) gives a link that works once, for 5 minutes. The file is `.sql.gz` for MySQL and PostgreSQL, `.archive.gz` for MongoDB (open it with `mongorestore --gzip --archive=<file>`) and `.rdb.gz` for Redis.
+- **Restore:** [`POST .../backups/{backupId}/restore`](/en/api-reference/endpoint/v1/databases/restoreBackup) replaces all the data of the database with the backup's. A copy of the database as it is is taken first, so you can go back to it. Send the database's name in `confirm`.
 
 While a backup or a restore runs, starting, stopping, restarting, changing and deleting the database answer `409`.
 

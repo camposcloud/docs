@@ -1,13 +1,13 @@
 ---
 title: '/v1/databases/{databaseId}'
-description: 'This endpoint permanently deletes a database and all of its data.'
-openapi: 'DELETE /v1/databases/{databaseId}'
+description: 'Este endpoint apaga um banco e todos os dados dele de forma permanente.'
+openapi: 'api-reference/openapi.pt-BR.json DELETE /v1/databases/{databaseId}'
 ---
 
 <Warning>
-  This endpoint has a rate limit of 1 request every 3 seconds, shared with the other endpoints that change databases (create, update, update credentials and delete).
+  Este endpoint tem limite de 1 requisição a cada 3 segundos, compartilhado com os outros endpoints que mudam bancos (criar, atualizar, atualizar credenciais e apagar).
 </Warning>
 
 <Warning>
-  All the data stored in the database is deleted and cannot be recovered.
+  Todos os dados guardados no banco são apagados e não podem ser recuperados.
 </Warning>

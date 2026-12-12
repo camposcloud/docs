@@ -1,0 +1,139 @@
+---
+title: 'Errors and pitfalls'
+description: 'How the CamposCloud JavaScript SDK reports errors, and the behaviours you should know before using it.'
+icon: 'triangle-exclamation'
+---
+
+## Error handling
+
+The SDK does not have its own error classes and never retries a request. Methods reject their promises on validation, HTTP or transport errors. The constructor throws synchronously. A live console can also emit an error after the stream opens.
+
+### Validation errors
+
+Methods with local validation check their arguments before sending a request and throws a plain `Error` when they are invalid. No request is made in this case.
+
+| Message | Thrown by |
+| --- | --- |
+| `API Token is required to initialize CamposCloudSDK.` | The constructor |
+| `Application ID (appId) must be a valid string.` | Application methods through 1.2.0 that take `appId` |
+| `Team ID (teamId) must be a valid string.` | `getTeam` |
+| `File is required to create an application.` | `createApplication` |
+| `Application name (appName) is required.` | `createApplication`, `updateApplication` |
+| `Main file (mainFile) or startupCommand is required.` | `createApplication` |
+| `Memory size (memoryMB) must be a valid number.` | `createApplication`, `updateApplication` |
+| `Runtime environment (runtimeEnvironment) is required.` | `createApplication`, `updateApplication` |
+| `Environment variable keys and values must be strings.` | `createApplication`, `updateApplication` |
+| `File must be a valid Buffer.` | `uploadFile` |
+| `File path must be a valid string.` | `uploadFile` |
+| `File path (path) must be a valid string.` | `downloadFile` |
+
+The 1.3.0 methods report the invalid field and its rule. See [Files](/en/sdk/javascript/files#local-validation), [Databases](/en/sdk/javascript/databases#parameters), [Teams](/en/sdk/javascript/teams#parameters) and [Live console](/en/sdk/javascript/client#live-console) for the checks.
+
+### API errors
+
+Requests are made with [Axios](https://axios-http.com). Axios throws when the server returns an error status or the request fails:
+
+- `error.response.status` is the HTTP status.
+- `error.response.data.error` is the message returned by the API.
+- `error.response` is `undefined` when there was no response at all (network error).
+
+```typescript
+try {
+    const app = await api.getApplication({ appId: "YOUR_APP_ID" });
+    await app.start();
+} catch (error: any) {
+    if (error.response) {
+        // The API answered with an error status
+        console.error(error.response.status, error.response.data?.error);
+
+        if (error.response.status === 429) {
+            const seconds = Number(error.response.headers["retry-after"] ?? 1);
+            console.error(`Rate limited, retry in ${seconds}s`);
+        }
+    } else {
+        // Invalid argument (plain Error) or network failure
+        console.error(error.message);
+    }
+}
+```
+
+See the [API introduction](/en/api-reference/introduction#errors) for the meaning of each status.
+
+### The error code
+
+Many API errors also carry a stable `code` (for example `PLAN_MEMORY_LIMIT` or `CUSTOM_DOMAIN_TXT_NOT_FOUND`): compare against it instead of the message. The exported `getApiError(error: unknown)` returns `{ status, error, code?, body }` for an HTTP response. `body` retains API details when the response includes a string `error`. Otherwise the helper uses `HTTP <status>` as the message. It returns `null` for errors without an HTTP response, including local validation, network failures and cancellation.
+
+```typescript
+import { getApiError } from "@camposcloud/sdk";
+
+try {
+    await api.updateApplication({ appId, appName, memoryMB: 4096, runtimeEnvironment: "nodejs" });
+} catch (error) {
+    const apiError = getApiError(error);
+    if (apiError?.code === "PLAN_MEMORY_LIMIT") {
+        console.error(`Only ${apiError.body.availableMB} MB left on the plan`);
+    }
+}
+```
+
+| Code | When it matters |
+| --- | --- |
+| `PLAN_MEMORY_LIMIT` | The requested application memory exceeds the plan allocation. |
+| `APPLICATION_NOT_FOUND` | The application is missing or inaccessible. |
+| `MAIN_FILE_INVALID` | The API rejects the main file path. |
+| `CUSTOM_DOMAIN_TXT_NOT_FOUND` | HTTP 400 while the required TXT record is missing or has yet to propagate. |
+| `no_standby` | HTTP 409 when rollback has no previous version to restore. |
+
+Team, database and file errors may also have only an HTTP status and message.
+
+<Note>
+  `downloadFile` requests binary data, so an HTTP error can carry JSON in a `Buffer`. The helper reports the HTTP status in that case. For console requests, the SDK attempts to decode a JSON HTTP error body up to 64 KiB. Once the stream opens, handle errors during consumption.
+</Note>
+
+## Pitfalls
+
+<AccordionGroup>
+  <Accordion title="Omit path to upload to the root">
+    `uploadFile` omits the query parameter when `path` is absent or empty.
+  </Accordion>
+
+  <Accordion title="uploadFile only accepts zip files, and they are extracted">
+    The API rejects anything that is not a zip, and the SDK always names the upload `file.zip`. A zip is extracted into `path`, overwriting files with the same name. To send a single file, zip it first.
+  </Accordion>
+
+  <Accordion title="downloadFile always returns a zip">
+    Even for a single file, the `Buffer` returned by `downloadFile` is a zip archive that contains it.
+  </Accordion>
+
+  <Accordion title="Pass file paths without pre-encoding">
+    The SDK encodes path query parameters in `uploadFile`, `downloadFile` and `listFiles`. See [Files](/en/sdk/javascript/files#local-validation) for the local path checks on file operations.
+  </Accordion>
+
+  <Accordion title="Application.uploadFile takes an object">
+    The signature is `app.uploadFile({ file, path })`. Passing two positional arguments (`app.uploadFile(file, "/path")`) fails with `File must be a valid Buffer.`, because the SDK looks for the `file` and `path` properties on the first argument.
+  </Accordion>
+
+  <Accordion title="Application.data is never refreshed">
+    The `data` of an `Application` instance is the response of the request that created the instance. Calling `start()`, `stop()`, `restart()` or `update()` does not change it.
+  </Accordion>
+
+  <Accordion title="start, stop and restart throw when there is nothing to do">
+    The API answers with `500` when you start an application that is already running, stop one that is already stopped, or restart one that is stopped and has no pending settings. Check `currentResourceMetrics.online` first, or catch the error.
+  </Accordion>
+
+  <Accordion title="Environment variables: empty values and empty arrays">
+    A variable with an empty `value` makes the API answer with `500`. In `updateApplication`, omitting `environmentVariables` keeps the current variables, while passing `[]` removes all of them.
+  </Accordion>
+
+  <Accordion title="deleteApplication returns the Axios response">
+    Unlike the other methods, `deleteApplication` (and `Application.delete`) resolves with the complete Axios response. The body is in `.data`.
+  </Accordion>
+
+  <Accordion title="Rate limits are not handled">
+    The SDK does not wait nor retry. Creating, updating and uploading are limited to 1 request every 3 seconds each, downloads to 20 per minute, and everything to 180 requests per minute. See [Limits](/en/api-reference/api-limits).
+  </Accordion>
+
+  <Accordion title="Types are narrower than the responses">
+    Responses are returned without any validation, and the exported types do not describe every field. See [Types](/en/sdk/javascript/types).
+  </Accordion>
+</AccordionGroup>

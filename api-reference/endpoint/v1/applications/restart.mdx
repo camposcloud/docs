@@ -1,9 +1,9 @@
 ---
 title: '/v1/apps/{appId}/restart'
-description: 'This endpoint restarts an application by its ID.'
-openapi: 'POST /v1/apps/{appId}/restart'
+description: 'Este endpoint reinicia uma aplicação pelo ID.'
+openapi: 'api-reference/openapi.pt-BR.json POST /v1/apps/{appId}/restart'
 ---
 
 <Warning>
-  Restarting an application that is not running returns `500`, unless it has pending settings (`restartRequired: true`). Use the start endpoint for stopped applications.
+  Reiniciar uma aplicação que não está rodando devolve `500`, a menos que ela tenha configurações pendentes (`restartRequired: true`). Para aplicações paradas, use o endpoint de iniciar.
 </Warning>

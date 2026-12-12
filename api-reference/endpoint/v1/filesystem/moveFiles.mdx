@@ -1,13 +1,13 @@
 ---
 title: '/v1/apps/{appId}/files/move'
-description: 'This endpoint moves files or directories of an application into another directory.'
-openapi: 'PATCH /v1/apps/{appId}/files/move'
+description: 'Este endpoint move arquivos ou diretórios de uma aplicação para outro diretório.'
+openapi: 'api-reference/openapi.pt-BR.json PATCH /v1/apps/{appId}/files/move'
 ---
 
 <Warning>
-  This endpoint has a rate limit of 1 request every 3 seconds, shared with the other endpoints that change files (upload, delete, rename, move and create).
+  Este endpoint tem limite de 1 requisição a cada 3 segundos, compartilhado com os outros endpoints que mudam arquivos (enviar, apagar, renomear, mover e criar).
 </Warning>
 
 <Note>
-  Items are moved one by one. If one of them fails, the items before it have already been moved.
+  Os itens são movidos um a um. Se um deles falhar, os itens anteriores já foram movidos.
 </Note>

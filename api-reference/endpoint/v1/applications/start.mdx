@@ -1,13 +1,13 @@
 ---
 title: '/v1/apps/{appId}/start'
-description: 'This endpoint starts an application by its ID.'
-openapi: 'POST /v1/apps/{appId}/start'
+description: 'Este endpoint inicia uma aplicação pelo ID.'
+openapi: 'api-reference/openapi.pt-BR.json POST /v1/apps/{appId}/start'
 ---
 
 <Warning>
-  Starting an application that is already running returns `500`. Check `currentResourceMetrics.online` first.
+  Iniciar uma aplicação que já está rodando devolve `500`. Confira `currentResourceMetrics.online` antes.
 </Warning>
 
 <Tip>
-  The application is offline and you did not stop it? See [why an application stopped](/guides/why-an-application-stopped).
+  A aplicação está offline e você não a parou? Veja [por que uma aplicação parou](/guides/why-an-application-stopped).
 </Tip>

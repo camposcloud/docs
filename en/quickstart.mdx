@@ -14,7 +14,7 @@ icon: 'rocket'
   </Step>
 
   <Step title="Check that it works">
-    [`GET /v1/users/@me`](/api-reference/endpoint/v1/users/@me) returns your account. A `401` means the key is wrong, see [Authentication errors](/en/api-reference/authentication#authentication-errors).
+    [`GET /v1/users/@me`](/en/api-reference/endpoint/v1/users/@me) returns your account. A `401` means the key is wrong, see [Authentication errors](/en/api-reference/authentication#authentication-errors).
 
     ```bash
     curl https://api.camposcloud.com/v1/users/@me \
@@ -23,7 +23,7 @@ icon: 'rocket'
   </Step>
 
   <Step title="List your applications">
-    Each application has an `_id`, which you use in the other endpoints, and `currentResourceMetrics.online`, which tells if it is running. See [`GET /v1/apps`](/api-reference/endpoint/v1/applications/list).
+    Each application has an `_id`, which you use in the other endpoints, and `currentResourceMetrics.online`, which tells if it is running. See [`GET /v1/apps`](/en/api-reference/endpoint/v1/applications/list).
 
     ```bash
     curl https://api.camposcloud.com/v1/apps \
@@ -39,11 +39,11 @@ icon: 'rocket'
       -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN"
     ```
 
-    The same works for [`stop`](/api-reference/endpoint/v1/applications/stop) and [`restart`](/api-reference/endpoint/v1/applications/restart).
+    The same works for [`stop`](/en/api-reference/endpoint/v1/applications/stop) and [`restart`](/en/api-reference/endpoint/v1/applications/restart).
   </Step>
 
   <Step title="Follow its logs">
-    [`GET /v1/apps/{appId}/logs`](/api-reference/endpoint/v1/applications/logs) streams the console of the application while it runs.
+    [`GET /v1/apps/{appId}/logs`](/en/api-reference/endpoint/v1/applications/logs) streams the console of the application while it runs.
   </Step>
 </Steps>
 
@@ -98,7 +98,7 @@ for app in response.json()["applications"]:
   <Card title="API reference" icon="code" href="/en/api-reference/introduction">
     Base URL, errors, pagination and every endpoint.
   </Card>
-  <Card title="JavaScript SDK" icon="js" href="/sdk/javascript/getting-started">
+  <Card title="JavaScript SDK" icon="js" href="/en/sdk/javascript/getting-started">
     The same API as methods for Node.js.
   </Card>
 </Columns>

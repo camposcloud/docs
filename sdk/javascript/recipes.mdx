@@ -1,10 +1,10 @@
 ---
-title: 'Recipes'
-description: 'Ready-made solutions for common tasks with the JavaScript SDK, including the ones the SDK alone cannot do.'
+title: 'Receitas'
+description: 'Soluções prontas para tarefas comuns com o SDK JavaScript, inclusive as que o SDK sozinho não resolve.'
 icon: 'book-open'
 ---
 
-All of them assume this setup:
+Todas partem desta configuração:
 
 ```typescript
 import CamposCloudSDK from "@camposcloud/sdk";
@@ -13,9 +13,9 @@ const api = new CamposCloudSDK({ apiToken: process.env.CAMPOSCLOUD_TOKEN! });
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 ```
 
-## Start an application only when it is off
+## Inicie uma aplicação só quando ela estiver desligada
 
-`startApplication` throws a `500` when the application is already running, so check first.
+`startApplication` lança um `500` quando a aplicação já está rodando, então confira antes.
 
 ```typescript
 const app = await api.getApplication({ appId: "YOUR_APP_ID" });
@@ -25,9 +25,9 @@ if (!app.data.currentResourceMetrics.online) {
 }
 ```
 
-## Create an application and wait until it is ready
+## Crie uma aplicação e espere até ela ficar pronta
 
-A new application is `creating` for a while, and actions on it are refused until it is `active`. Poll with `getApplication`, and keep the pause longer than the 3 seconds the API needs between requests.
+Uma aplicação nova fica `creating` por um tempo, e as ações nela são recusadas até ela ficar `active`. Consulte com `getApplication` e deixe a pausa maior que os 3 segundos que a API pede entre requisições.
 
 ```typescript
 import fs from "fs";
@@ -52,12 +52,12 @@ if (app.data.status !== "active") {
 ```
 
 <Note>
-  The `data` of an `Application` is never refreshed, so call `getApplication` again on every attempt, as above.
+  O `data` de uma `Application` nunca é atualizado, então chame `getApplication` de novo a cada tentativa, como acima.
 </Note>
 
-## Change one setting and apply it
+## Mude uma configuração e aplique
 
-Pass the setting you want to change to `app.update()`.
+Passe a configuração que você quer mudar para `app.update()`.
 
 ```typescript
 const app = await api.getApplication({ appId: "YOUR_APP_ID" });
@@ -69,12 +69,12 @@ if (updated.restartRequired) {
 ```
 
 <Warning>
-  `environmentVariables` replaces the whole list. Leave it out to keep the current variables.
+  `environmentVariables` substitui a lista inteira. Deixe-o de fora para manter as variáveis atuais.
 </Warning>
 
-## Deploy a new version of the code
+## Faça o deploy de uma nova versão do código
 
-Zip your project, send it to the root of the application and restart. Omit `path` to upload to the root, or pass a directory to target it.
+Compacte seu projeto em ZIP, envie para a raiz da aplicação e reinicie. Omita `path` para enviar para a raiz, ou passe um diretório para mirar nele.
 
 ```typescript
 import fs from "fs";
@@ -85,9 +85,9 @@ await app.uploadFile({ file: await fs.promises.readFile("./release.zip"), path: 
 await app.restart();
 ```
 
-Files with the same name are overwritten. If the application is stopped, use `start` instead of `restart`.
+Arquivos com o mesmo nome são sobrescritos. Se a aplicação estiver parada, use `start` em vez de `restart`.
 
-## Save a copy before you change something
+## Salve uma cópia antes de mudar algo
 
 ```typescript
 import fs from "fs";
@@ -98,11 +98,11 @@ const zip = await app.downloadFile(); // the whole application, as a zip
 await fs.promises.writeFile(`./backup-${Date.now()}.zip`, zip);
 ```
 
-The archive leaves out `node_modules`, `.npm`, `.git`, `.cache` and `.bun`. The API accepts 20 downloads per minute.
+O arquivo deixa de fora `node_modules`, `.npm`, `.git`, `.cache` e `.bun`. A API aceita 20 downloads por minuto.
 
-## List every application
+## Liste todas as aplicações
 
-Use `getApplications` and follow `pagination.hasNextPage` to the last page. This example requests the summary view for a list of application names.
+Use `getApplications` e siga `pagination.hasNextPage` até a última página. Este exemplo pede a visão resumida, para uma lista de nomes de aplicações.
 
 ```typescript
 const everyApplication = [];
@@ -113,11 +113,11 @@ for (let page = 1; ; page++) {
 }
 ```
 
-Add `team: "YOUR_TEAM_ID"` to the options to list a team?s applications.
+Adicione `team: "YOUR_TEAM_ID"` às opções para listar as aplicações de um time.
 
-## Find out why an application is offline
+## Descubra por que uma aplicação está offline
 
-The SDK types do not include the `suspension` and `shutdownNotice` fields, but the API returns them, so read them with a cast:
+Os tipos do SDK não incluem os campos `suspension` e `shutdownNotice`, mas a API os devolve, então leia-os com um cast:
 
 ```typescript
 const app = await api.getApplication({ appId: "YOUR_APP_ID" });
@@ -135,11 +135,11 @@ if (data.status === "suspended") {
 }
 ```
 
-See [why an application stopped](/guides/why-an-application-stopped) for what to do in each case.
+Veja [por que uma aplicação parou](/guides/why-an-application-stopped) para saber o que fazer em cada caso.
 
-## Retry when the API answers 429
+## Tente de novo quando a API responder 429
 
-The SDK never retries. A `429` means the request was refused, so waiting and sending it again is safe.
+O SDK nunca tenta de novo. Um `429` quer dizer que a requisição foi recusada, então esperar e mandá-la outra vez é seguro.
 
 ```typescript
 async function withRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
@@ -157,9 +157,9 @@ async function withRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
 const app = await withRetry(() => api.getApplication({ appId: "YOUR_APP_ID" }));
 ```
 
-## Work on many applications without hitting the limits
+## Trabalhe com várias aplicações sem estourar os limites
 
-Creating, updating and uploading accept one request every 3 seconds each. Do them one at a time, with a pause:
+Criar, atualizar e enviar arquivos aceitam uma requisição a cada 3 segundos, cada um. Faça uma de cada vez, com uma pausa:
 
 ```typescript
 const appIds = ["APP_ID_1", "APP_ID_2"];
@@ -170,11 +170,11 @@ for (const appId of appIds) {
 }
 ```
 
-Start, stop and restart of applications are only part of the general limit (180 requests per minute), but keep the pause when you change many at once. See [Limits](/api-reference/api-limits).
+Iniciar, parar e reiniciar aplicações só entram no limite geral (180 requisições por minuto), mas mantenha a pausa quando mexer em muitas de uma vez. Veja os [limites](/api-reference/api-limits).
 
-## Create a PostgreSQL database and build its connection URL
+## Crie um banco PostgreSQL e monte a URL de conexão
 
-Read the public connection fields from the SDK. Supply the password you used to create the database and keep the URL private. If your deployment is still provisioning, fetch the database again once it is active.
+Leia os campos públicos de conexão pelo SDK. Informe a senha que você usou para criar o banco e mantenha a URL em segredo. Se o banco ainda estiver sendo preparado, busque-o de novo quando estiver ativo.
 
 ```typescript
 const password = process.env.DB_INITIAL_PASSWORD!;
@@ -199,9 +199,9 @@ url.pathname = "/" + encodeURIComponent(connection.database);
 const connectionString = url.toString(); // Pass to your PostgreSQL client.
 ```
 
-## Follow an application console
+## Acompanhe o console de uma aplicação
 
-This example reads the frames emitted by the CamposCloud console, prints each log event and exits when you press Ctrl+C or the server ends the stream. See [Live console](/sdk/javascript/client#live-console) for the other event types.
+Este exemplo lê os frames emitidos pelo console da CamposCloud, imprime cada evento de log e termina quando você aperta Ctrl+C ou o servidor encerra o stream. Veja o [console ao vivo](/sdk/javascript/client#console-ao-vivo) para os outros tipos de evento.
 
 ```typescript
 async function followConsole(appId: string) {
@@ -237,9 +237,9 @@ async function followConsole(appId: string) {
 await followConsole(appId);
 ```
 
-## Invite a teammate with console access
+## Convide alguém do time com acesso ao console
 
-Supply the permissions you want to grant. A role overrides individual invite permissions, so leave `roleId` out when assigning access directly.
+Informe as permissões que você quer dar. Um cargo se sobrepõe às permissões individuais do convite, então deixe `roleId` de fora ao dar o acesso direto.
 
 ```typescript
 const { message } = await api.inviteTeamMember({

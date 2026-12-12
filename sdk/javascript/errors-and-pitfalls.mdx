@@ -1,21 +1,21 @@
 ---
-title: 'Errors and pitfalls'
-description: 'How the CamposCloud JavaScript SDK reports errors, and the behaviours you should know before using it.'
+title: 'Erros e armadilhas'
+description: 'Como o SDK JavaScript da CamposCloud informa os erros, e os comportamentos que você deve conhecer antes de usá-lo.'
 icon: 'triangle-exclamation'
 ---
 
-## Error handling
+## Tratamento de erros
 
-The SDK does not have its own error classes and never retries a request. Methods reject their promises on validation, HTTP or transport errors. The constructor throws synchronously. A live console can also emit an error after the stream opens.
+O SDK não tem classes de erro próprias e nunca tenta uma requisição de novo. Os métodos rejeitam suas promises em erros de validação, de HTTP ou de transporte. O construtor lança o erro na hora. Um console ao vivo também pode emitir um erro depois que o stream abre.
 
-### Validation errors
+### Erros de validação
 
-Methods with local validation check their arguments before sending a request and throws a plain `Error` when they are invalid. No request is made in this case.
+Os métodos com validação local conferem os argumentos antes de mandar a requisição e lançam um `Error` simples quando eles são inválidos. Nesse caso, nenhuma requisição é feita.
 
-| Message | Thrown by |
+| Mensagem | Lançada por |
 | --- | --- |
-| `API Token is required to initialize CamposCloudSDK.` | The constructor |
-| `Application ID (appId) must be a valid string.` | Application methods through 1.2.0 that take `appId` |
+| `API Token is required to initialize CamposCloudSDK.` | O construtor |
+| `Application ID (appId) must be a valid string.` | Métodos de aplicação até a 1.2.0 que recebem `appId` |
 | `Team ID (teamId) must be a valid string.` | `getTeam` |
 | `File is required to create an application.` | `createApplication` |
 | `Application name (appName) is required.` | `createApplication`, `updateApplication` |
@@ -27,15 +27,15 @@ Methods with local validation check their arguments before sending a request and
 | `File path must be a valid string.` | `uploadFile` |
 | `File path (path) must be a valid string.` | `downloadFile` |
 
-The 1.3.0 methods report the invalid field and its rule. See [Files](/sdk/javascript/files#local-validation), [Databases](/sdk/javascript/databases#parameters), [Teams](/sdk/javascript/teams#parameters) and [Live console](/sdk/javascript/client#live-console) for the checks.
+Os métodos da 1.3.0 informam o campo inválido e a regra dele. Veja [Arquivos](/sdk/javascript/files#validação-local), [Bancos de dados](/sdk/javascript/databases#parâmetros), [Times](/sdk/javascript/teams#parâmetros) e o [console ao vivo](/sdk/javascript/client#console-ao-vivo) para as conferências.
 
-### API errors
+### Erros da API
 
-Requests are made with [Axios](https://axios-http.com). Axios throws when the server returns an error status or the request fails:
+As requisições usam o [Axios](https://axios-http.com). O Axios lança um erro quando o servidor devolve um status de erro ou a requisição falha:
 
-- `error.response.status` is the HTTP status.
-- `error.response.data.error` is the message returned by the API.
-- `error.response` is `undefined` when there was no response at all (network error).
+- `error.response.status` é o status HTTP.
+- `error.response.data.error` é a mensagem devolvida pela API.
+- `error.response` é `undefined` quando não houve resposta nenhuma (erro de rede).
 
 ```typescript
 try {
@@ -57,11 +57,11 @@ try {
 }
 ```
 
-See the [API introduction](/api-reference/introduction#errors) for the meaning of each status.
+Veja a [introdução da API](/api-reference/introduction#erros) para o significado de cada status.
 
-### The error code
+### O código do erro
 
-Many API errors also carry a stable `code` (for example `PLAN_MEMORY_LIMIT` or `CUSTOM_DOMAIN_TXT_NOT_FOUND`): compare against it instead of the message. The exported `getApiError(error: unknown)` returns `{ status, error, code?, body }` for an HTTP response. `body` retains API details when the response includes a string `error`. Otherwise the helper uses `HTTP <status>` as the message. It returns `null` for errors without an HTTP response, including local validation, network failures and cancellation.
+Muitos erros da API também trazem um `code` estável (por exemplo `PLAN_MEMORY_LIMIT` ou `CUSTOM_DOMAIN_TXT_NOT_FOUND`): compare com ele em vez de comparar a mensagem. A função exportada `getApiError(error: unknown)` devolve `{ status, error, code?, body }` para uma resposta HTTP. O `body` guarda os detalhes da API quando a resposta inclui um `error` em texto. Caso contrário, a função usa `HTTP <status>` como mensagem. Ela devolve `null` para erros sem resposta HTTP, como validação local, falhas de rede e cancelamento.
 
 ```typescript
 import { getApiError } from "@camposcloud/sdk";
@@ -76,64 +76,64 @@ try {
 }
 ```
 
-| Code | When it matters |
+| Código | Quando importa |
 | --- | --- |
-| `PLAN_MEMORY_LIMIT` | The requested application memory exceeds the plan allocation. |
-| `APPLICATION_NOT_FOUND` | The application is missing or inaccessible. |
-| `MAIN_FILE_INVALID` | The API rejects the main file path. |
-| `CUSTOM_DOMAIN_TXT_NOT_FOUND` | HTTP 400 while the required TXT record is missing or has yet to propagate. |
-| `no_standby` | HTTP 409 when rollback has no previous version to restore. |
+| `PLAN_MEMORY_LIMIT` | A memória pedida para a aplicação passa do que o plano oferece. |
+| `APPLICATION_NOT_FOUND` | A aplicação não existe ou não está acessível. |
+| `MAIN_FILE_INVALID` | A API recusa o caminho do arquivo principal. |
+| `CUSTOM_DOMAIN_TXT_NOT_FOUND` | HTTP 400 enquanto o registro TXT exigido não existe ou ainda não propagou. |
+| `no_standby` | HTTP 409 quando o rollback não tem versão anterior para restaurar. |
 
-Team, database and file errors may also have only an HTTP status and message.
+Erros de times, bancos e arquivos também podem ter só um status HTTP e uma mensagem.
 
 <Note>
-  `downloadFile` requests binary data, so an HTTP error can carry JSON in a `Buffer`. The helper reports the HTTP status in that case. For console requests, the SDK attempts to decode a JSON HTTP error body up to 64 KiB. Once the stream opens, handle errors during consumption.
+  `downloadFile` pede dados binários, então um erro HTTP pode trazer JSON dentro de um `Buffer`. Nesse caso, a função informa o status HTTP. Nas requisições do console, o SDK tenta decodificar o corpo JSON de um erro HTTP de até 64 KiB. Depois que o stream abre, trate os erros durante a leitura.
 </Note>
 
-## Pitfalls
+## Armadilhas
 
 <AccordionGroup>
-  <Accordion title="Omit path to upload to the root">
-    `uploadFile` omits the query parameter when `path` is absent or empty.
+  <Accordion title="Omita path para enviar para a raiz">
+    `uploadFile` omite o parâmetro da query quando `path` está ausente ou vazio.
   </Accordion>
 
-  <Accordion title="uploadFile only accepts zip files, and they are extracted">
-    The API rejects anything that is not a zip, and the SDK always names the upload `file.zip`. A zip is extracted into `path`, overwriting files with the same name. To send a single file, zip it first.
+  <Accordion title="uploadFile só aceita arquivos zip, e eles são extraídos">
+    A API recusa qualquer coisa que não seja um zip, e o SDK sempre dá ao envio o nome `file.zip`. O zip é extraído em `path`, sobrescrevendo arquivos com o mesmo nome. Para enviar um único arquivo, compacte-o antes.
   </Accordion>
 
-  <Accordion title="downloadFile always returns a zip">
-    Even for a single file, the `Buffer` returned by `downloadFile` is a zip archive that contains it.
+  <Accordion title="downloadFile sempre devolve um zip">
+    Mesmo para um único arquivo, o `Buffer` devolvido por `downloadFile` é um arquivo zip que o contém.
   </Accordion>
 
-  <Accordion title="Pass file paths without pre-encoding">
-    The SDK encodes path query parameters in `uploadFile`, `downloadFile` and `listFiles`. See [Files](/sdk/javascript/files#local-validation) for the local path checks on file operations.
+  <Accordion title="Passe os caminhos sem codificar antes">
+    O SDK codifica os parâmetros de caminho da query em `uploadFile`, `downloadFile` e `listFiles`. Veja [Arquivos](/sdk/javascript/files#validação-local) para as conferências locais de caminho nas operações com arquivos.
   </Accordion>
 
-  <Accordion title="Application.uploadFile takes an object">
-    The signature is `app.uploadFile({ file, path })`. Passing two positional arguments (`app.uploadFile(file, "/path")`) fails with `File must be a valid Buffer.`, because the SDK looks for the `file` and `path` properties on the first argument.
+  <Accordion title="Application.uploadFile recebe um objeto">
+    A assinatura é `app.uploadFile({ file, path })`. Passar dois argumentos posicionais (`app.uploadFile(file, "/path")`) falha com `File must be a valid Buffer.`, porque o SDK procura as propriedades `file` e `path` no primeiro argumento.
   </Accordion>
 
-  <Accordion title="Application.data is never refreshed">
-    The `data` of an `Application` instance is the response of the request that created the instance. Calling `start()`, `stop()`, `restart()` or `update()` does not change it.
+  <Accordion title="Application.data nunca é atualizado">
+    O `data` de uma instância de `Application` é a resposta da requisição que criou a instância. Chamar `start()`, `stop()`, `restart()` ou `update()` não o muda.
   </Accordion>
 
-  <Accordion title="start, stop and restart throw when there is nothing to do">
-    The API answers with `500` when you start an application that is already running, stop one that is already stopped, or restart one that is stopped and has no pending settings. Check `currentResourceMetrics.online` first, or catch the error.
+  <Accordion title="start, stop e restart dão erro quando não há nada a fazer">
+    A API responde com `500` quando você inicia uma aplicação que já está rodando, para uma que já está parada, ou reinicia uma que está parada e não tem configurações pendentes. Confira `currentResourceMetrics.online` antes, ou capture o erro.
   </Accordion>
 
-  <Accordion title="Environment variables: empty values and empty arrays">
-    A variable with an empty `value` makes the API answer with `500`. In `updateApplication`, omitting `environmentVariables` keeps the current variables, while passing `[]` removes all of them.
+  <Accordion title="Variáveis de ambiente: valores vazios e listas vazias">
+    Uma variável com `value` vazio faz a API responder com `500`. Em `updateApplication`, omitir `environmentVariables` mantém as variáveis atuais, enquanto passar `[]` remove todas.
   </Accordion>
 
-  <Accordion title="deleteApplication returns the Axios response">
-    Unlike the other methods, `deleteApplication` (and `Application.delete`) resolves with the complete Axios response. The body is in `.data`.
+  <Accordion title="deleteApplication devolve a resposta do Axios">
+    Ao contrário dos outros métodos, `deleteApplication` (e `Application.delete`) resolve com a resposta completa do Axios. O corpo está em `.data`.
   </Accordion>
 
-  <Accordion title="Rate limits are not handled">
-    The SDK does not wait nor retry. Creating, updating and uploading are limited to 1 request every 3 seconds each, downloads to 20 per minute, and everything to 180 requests per minute. See [Limits](/api-reference/api-limits).
+  <Accordion title="Os limites de requisições não são tratados">
+    O SDK não espera nem tenta de novo. Criar, atualizar e enviar arquivos são limitados a 1 requisição a cada 3 segundos, cada um, downloads a 20 por minuto, e tudo junto a 180 requisições por minuto. Veja os [limites](/api-reference/api-limits).
   </Accordion>
 
-  <Accordion title="Types are narrower than the responses">
-    Responses are returned without any validation, and the exported types do not describe every field. See [Types](/sdk/javascript/types).
+  <Accordion title="Os tipos são mais estreitos que as respostas">
+    As respostas são devolvidas sem nenhuma validação, e os tipos exportados não descrevem todos os campos. Veja [Tipos](/sdk/javascript/types).
   </Accordion>
 </AccordionGroup>

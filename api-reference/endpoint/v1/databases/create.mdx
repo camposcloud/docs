@@ -1,26 +1,26 @@
 ---
 title: '/v1/databases/create'
-description: 'This endpoint creates a MySQL, PostgreSQL, MongoDB or Redis database.'
-openapi: 'POST /v1/databases/create'
+description: 'Este endpoint cria um banco MySQL, PostgreSQL, MongoDB ou Redis.'
+openapi: 'api-reference/openapi.pt-BR.json POST /v1/databases/create'
 ---
 
 <Warning>
-  This endpoint has a rate limit of 1 request every 3 seconds, shared with the other endpoints that change databases (create, update, update credentials and delete).
+  Este endpoint tem limite de 1 requisição a cada 3 segundos, compartilhado com os outros endpoints que mudam bancos (criar, atualizar, atualizar credenciais e apagar).
 </Warning>
 
 <Note>
-  The password of a database is never returned by the API. Store it when you create the database or change its password.
+  A senha de um banco nunca é devolvida pela API. Guarde-a quando criar o banco ou trocar a senha.
 </Note>
 
 <Tip>
-  See the [databases guide](/guides/databases) for what each type needs and how to connect.
+  Veja o [guia de bancos](/guides/databases) para saber o que cada tipo precisa e como conectar.
 </Tip>
 
-## Connecting
+## Conectando
 
-Use `connection.host` and `connection.port` from the response of `GET /v1/databases/{databaseId}` once the status is `active`:
+Use `connection.host` e `connection.port` da resposta de `GET /v1/databases/{databaseId}` quando o status for `active`:
 
-| Type | Connection string |
+| Tipo | String de conexão |
 | --- | --- |
 | `postgresql` | `postgresql://<username>:<password>@<host>:<port>/<database>` |
 | `mysql` | `mysql://<username>:<password>@<host>:<port>/<database>` |

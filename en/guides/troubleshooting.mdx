@@ -10,7 +10,7 @@ Start with the symptom. Each answer links to the page with the details.
 
 <Steps>
   <Step title="Read its state">
-    Call [`GET /v1/apps/{appId}`](/api-reference/endpoint/v1/applications/appId) and look at `status`, `currentResourceMetrics.online`, `suspension` and `shutdownNotice`.
+    Call [`GET /v1/apps/{appId}`](/en/api-reference/endpoint/v1/applications/appId) and look at `status`, `currentResourceMetrics.online`, `suspension` and `shutdownNotice`.
   </Step>
   <Step title="Match what you found">
     | You see | It means |
@@ -25,13 +25,13 @@ Start with the symptom. Each answer links to the page with the details.
     When the plan ended, applications and databases are turned off. See [plan ended](/en/guides/why-an-application-stopped#plan-ended).
   </Step>
   <Step title="Read the logs">
-    Follow [`GET /v1/apps/{appId}/logs`](/api-reference/endpoint/v1/applications/logs) and start the application again. The last lines before it stopped usually show the error of your code.
+    Follow [`GET /v1/apps/{appId}/logs`](/en/api-reference/endpoint/v1/applications/logs) and start the application again. The last lines before it stopped usually show the error of your code.
   </Step>
 </Steps>
 
 ## A change did not apply
 
-Most changes made with [`update`](/api-reference/endpoint/v1/applications/update) only apply on the next start or restart. Check `restartRequired` in the response: when it is `true`, call [`restart`](/api-reference/endpoint/v1/applications/restart). Databases work the same way for the memory.
+Most changes made with [`update`](/en/api-reference/endpoint/v1/applications/update) only apply on the next start or restart. Check `restartRequired` in the response: when it is `true`, call [`restart`](/en/api-reference/endpoint/v1/applications/restart). Databases work the same way for the memory.
 
 ## The request failed
 

@@ -1,29 +1,29 @@
 ---
-title: 'Databases'
-description: 'Manage databases, connection details, metrics and live logs.'
+title: 'Bancos de dados'
+description: 'Gerencie bancos, dados de conexão, métricas e logs ao vivo.'
 icon: 'database'
 ---
 
-Database methods return the API response data directly. Use the database's `_id` as `databaseId: string`. The SDK rejects blank IDs and the URL segments `.` and `..`, and encodes valid IDs. The API checks access and can return HTTP 404.
+Os métodos de banco devolvem direto os dados da resposta da API. Use o `_id` do banco como `databaseId: string`. O SDK recusa IDs em branco e os segmentos de URL `.` e `..`, e codifica os IDs válidos. A API confere o acesso e pode devolver HTTP 404.
 
-## Parameters
+## Parâmetros
 
-| Parameter | Local validation |
+| Parâmetro | Validação local |
 | --- | --- |
-| `name` | 3–50 characters. Starts with an ASCII letter or digit. The rest may also include spaces, underscores, periods and hyphens. Leading and trailing whitespace is rejected. |
-| `memoryMB` | Integer from 1 to 1,048,576 MB. The API applies engine and plan limits. |
-| `password` | 12–72 characters. Starts with an ASCII letter or digit. The rest may also include `_.@%+=-`. |
-| `team` | Optional non-blank string team ID. |
+| `name` | De 3 a 50 caracteres. Começa com uma letra ASCII ou um número. O resto também pode ter espaços, sublinhados, pontos e hifens. Espaço no começo ou no fim é recusado. |
+| `memoryMB` | Inteiro de 1 a 1.048.576 MB. A API aplica os limites do banco e do plano. |
+| `password` | De 12 a 72 caracteres. Começa com uma letra ASCII ou um número. O resto também pode ter `_.@%+=-`. |
+| `team` | ID de time opcional, em texto e não vazio. |
 
-## Methods
+## Métodos
 
 ### getDatabases
 
 `GET /v1/databases`
 
-Options: `page?: number` (integer 1–100,000, default 1), `limit?: number` (integer 1–100, default 10) and `team?: string` to list a team's databases.
+Opções: `page?: number` (inteiro de 1 a 100.000, padrão 1), `limit?: number` (inteiro de 1 a 100, padrão 10) e `team?: string` para listar os bancos de um time.
 
-Returns [`DatabaseListResponse`](/sdk/javascript/types#databaselistresponse).
+Devolve [`DatabaseListResponse`](/sdk/javascript/types#databaselistresponse).
 
 ```typescript
 const { databases, pagination } = await api.getDatabases({ page: 1, limit: 20 });
@@ -33,9 +33,9 @@ const { databases, pagination } = await api.getDatabases({ page: 1, limit: 20 })
 
 `POST /v1/databases/create`
 
-Pass `name`, `type`, `memoryMB`, `password` and optionally `team`. The SDK accepts `mysql`, `postgresql`, `mongodb` and `redis`. The SQL engines require non-blank `username` and `database`. MongoDB requires `username` and rejects `database`. Redis rejects both.
+Passe `name`, `type`, `memoryMB`, `password` e, se quiser, `team`. O SDK aceita `mysql`, `postgresql`, `mongodb` e `redis`. Os bancos SQL exigem `username` e `database` não vazios. O MongoDB exige `username` e recusa `database`. O Redis recusa os dois.
 
-Returns [`DatabaseResponseData`](/sdk/javascript/types#databaseresponsedata).
+Devolve [`DatabaseResponseData`](/sdk/javascript/types#databaseresponsedata).
 
 ```typescript
 const database = await api.createDatabase({
@@ -44,29 +44,29 @@ const database = await api.createDatabase({
 });
 ```
 
-The API can return HTTP 400 for invalid credentials or 403 for insufficient plan resources.
+A API pode devolver HTTP 400 para credenciais inválidas ou 403 quando faltam recursos no plano.
 
 ### getDatabase
 
 `GET /v1/databases/{databaseId}`
 
-Pass `databaseId`.
+Passe `databaseId`.
 
-Returns [`DatabaseResponseData`](/sdk/javascript/types#databaseresponsedata), including public connection fields.
+Devolve [`DatabaseResponseData`](/sdk/javascript/types#databaseresponsedata), com os campos públicos de conexão.
 
 ```typescript
 const { connection } = await api.getDatabase({ databaseId });
 ```
 
-Keep the password supplied at creation or rotation. See [the connection URL recipe](/sdk/javascript/recipes#create-a-postgresql-database-and-build-its-connection-url).
+Guarde a senha informada na criação ou na troca. Veja [a receita da URL de conexão](/sdk/javascript/recipes#crie-um-banco-postgresql-e-monte-a-url-de-conexão).
 
 ### updateDatabase
 
 `PUT /v1/databases/{databaseId}`
 
-Pass `databaseId` and at least one of `name: string` or `memoryMB: number`. The validation above applies to every supplied field.
+Passe `databaseId` e pelo menos um entre `name: string` e `memoryMB: number`. A validação acima vale para todo campo enviado.
 
-Returns [`DatabaseMutationResponse`](/sdk/javascript/types#databasemutationresponse).
+Devolve [`DatabaseMutationResponse`](/sdk/javascript/types#databasemutationresponse).
 
 ```typescript
 const { database } = await api.updateDatabase({ databaseId, memoryMB: 1024 });
@@ -76,9 +76,9 @@ const { database } = await api.updateDatabase({ databaseId, memoryMB: 1024 });
 
 `DELETE /v1/databases/{databaseId}`
 
-Pass `databaseId`.
+Passe `databaseId`.
 
-Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+Devolve [`MessageResponse`](/sdk/javascript/types#messageresponse).
 
 ```typescript
 await api.deleteDatabase({ databaseId });
@@ -88,9 +88,9 @@ await api.deleteDatabase({ databaseId });
 
 `POST /v1/databases/{databaseId}/update-credentials`
 
-Pass `databaseId` and a new `password: string` following the rules above.
+Passe `databaseId` e uma nova `password: string` que siga as regras acima.
 
-Returns [`DatabaseMutationResponse`](/sdk/javascript/types#databasemutationresponse).
+Devolve [`DatabaseMutationResponse`](/sdk/javascript/types#databasemutationresponse).
 
 ```typescript
 const { database } = await api.updateDatabaseCredentials({
@@ -102,9 +102,9 @@ const { database } = await api.updateDatabaseCredentials({
 
 `POST /v1/databases/{databaseId}/start`
 
-Pass `databaseId` to start the database.
+Passe `databaseId` para iniciar o banco.
 
-Returns [`DatabaseResponseData`](/sdk/javascript/types#databaseresponsedata).
+Devolve [`DatabaseResponseData`](/sdk/javascript/types#databaseresponsedata).
 
 ```typescript
 const database = await api.startDatabase({ databaseId });
@@ -114,9 +114,9 @@ const database = await api.startDatabase({ databaseId });
 
 `POST /v1/databases/{databaseId}/stop`
 
-Pass `databaseId` to stop the database.
+Passe `databaseId` para parar o banco.
 
-Returns [`DatabaseResponseData`](/sdk/javascript/types#databaseresponsedata).
+Devolve [`DatabaseResponseData`](/sdk/javascript/types#databaseresponsedata).
 
 ```typescript
 const database = await api.stopDatabase({ databaseId });
@@ -126,9 +126,9 @@ const database = await api.stopDatabase({ databaseId });
 
 `POST /v1/databases/{databaseId}/restart`
 
-Pass `databaseId` to restart the database.
+Passe `databaseId` para reiniciar o banco.
 
-Returns [`DatabaseResponseData`](/sdk/javascript/types#databaseresponsedata).
+Devolve [`DatabaseResponseData`](/sdk/javascript/types#databaseresponsedata).
 
 ```typescript
 const database = await api.restartDatabase({ databaseId });
@@ -138,9 +138,9 @@ const database = await api.restartDatabase({ databaseId });
 
 `GET /v1/databases/{databaseId}/metrics`
 
-Pass `databaseId` and optional `hours: number`. It must be an integer from 1 to 720 and defaults to 24.
+Passe `databaseId` e, se quiser, `hours: number`. Precisa ser um inteiro de 1 a 720 e o padrão é 24.
 
-Returns [`DatabaseMetricSeries`](/sdk/javascript/types#databasemetricseries).
+Devolve [`DatabaseMetricSeries`](/sdk/javascript/types#databasemetricseries).
 
 ```typescript
 const series = await api.getDatabaseMetrics({ databaseId, hours: 24 });
@@ -150,9 +150,9 @@ const series = await api.getDatabaseMetrics({ databaseId, hours: 24 });
 
 `GET /v1/databases/{databaseId}/insights`
 
-Pass `databaseId`.
+Passe `databaseId`.
 
-Returns [`DatabaseInsightsResponse`](/sdk/javascript/types#databaseinsightsresponse), with `insights: null` until a sample exists.
+Devolve [`DatabaseInsightsResponse`](/sdk/javascript/types#databaseinsightsresponse), com `insights: null` até existir uma amostra.
 
 ```typescript
 const { live, insights } = await api.getDatabaseInsights({ databaseId });
@@ -162,9 +162,9 @@ const { live, insights } = await api.getDatabaseInsights({ databaseId });
 
 `GET /v1/databases/{databaseId}/logs`
 
-Pass `databaseId` and optional [`LogStreamOptions`](/sdk/javascript/types#logstreamoptions). The SDK requires an integer `tail` from 0 to 500 if provided (default 100). Pass `signal: AbortSignal` to cancel.
+Passe `databaseId` e, se quiser, [`LogStreamOptions`](/sdk/javascript/types#logstreamoptions). Se informado, o SDK exige um `tail` inteiro de 0 a 500 (padrão 100). Passe `signal: AbortSignal` para cancelar.
 
-Returns `Readable` with raw SSE frames.
+Devolve `Readable` com os frames SSE crus.
 
 ```typescript
 const controller = new AbortController();
@@ -173,4 +173,4 @@ const stream = await api.getDatabaseLogs({ databaseId, tail: 20, signal: control
 // Use the same consumption loop as for application logs.
 ```
 
-See [Live console](/sdk/javascript/client#live-console) for frame handling, cancellation and stream errors.
+Veja o [console ao vivo](/sdk/javascript/client#console-ao-vivo) para saber como tratar os frames, o cancelamento e os erros do stream.

@@ -1,13 +1,13 @@
 ---
 title: '/v1/apps/{appId}/upload'
-description: 'This endpoint uploads a .zip file and extracts it into the specified application.'
-openapi: 'POST /v1/apps/{appId}/upload'
+description: 'Este endpoint envia um arquivo .zip e extrai o conteúdo na aplicação indicada.'
+openapi: 'api-reference/openapi.pt-BR.json POST /v1/apps/{appId}/upload'
 ---
 
 <Warning>
-  This endpoint has a rate limit of 1 request every 3 seconds, shared with the delete files endpoint.
+  Este endpoint tem limite de 1 requisição a cada 3 segundos, compartilhado com o endpoint de apagar arquivos.
 </Warning>
 
 <Note>
-  Only `.zip` files are accepted (max. 100 MB). The zip is **extracted** into `path`; it is not stored as a zip. To upload a single file, put it inside a zip.
+  Só arquivos `.zip` são aceitos (máx. 100 MB). O zip é **extraído** em `path`; ele não fica guardado como zip. Para enviar um único arquivo, coloque-o dentro de um zip.
 </Note>

@@ -1,0 +1,251 @@
+---
+title: 'Recipes'
+description: 'Ready-made solutions for common tasks with the JavaScript SDK, including the ones the SDK alone cannot do.'
+icon: 'book-open'
+---
+
+All of them assume this setup:
+
+```typescript
+import CamposCloudSDK from "@camposcloud/sdk";
+
+const api = new CamposCloudSDK({ apiToken: process.env.CAMPOSCLOUD_TOKEN! });
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+```
+
+## Start an application only when it is off
+
+`startApplication` throws a `500` when the application is already running, so check first.
+
+```typescript
+const app = await api.getApplication({ appId: "YOUR_APP_ID" });
+
+if (!app.data.currentResourceMetrics.online) {
+    await app.start();
+}
+```
+
+## Create an application and wait until it is ready
+
+A new application is `creating` for a while, and actions on it are refused until it is `active`. Poll with `getApplication`, and keep the pause longer than the 3 seconds the API needs between requests.
+
+```typescript
+import fs from "fs";
+
+const created = await api.createApplication({
+    appName: "My App",
+    file: await fs.promises.readFile("./my-app.zip"),
+    mainFile: "index.js",
+    memoryMB: 256,
+    runtimeEnvironment: "nodejs",
+});
+
+let app = created;
+for (let attempt = 0; attempt < 40 && app.data.status === "creating"; attempt++) {
+    await sleep(5000);
+    app = await api.getApplication({ appId: created.data._id });
+}
+
+if (app.data.status !== "active") {
+    throw new Error(`The application is ${app.data.status}`);
+}
+```
+
+<Note>
+  The `data` of an `Application` is never refreshed, so call `getApplication` again on every attempt, as above.
+</Note>
+
+## Change one setting and apply it
+
+Pass the setting you want to change to `app.update()`.
+
+```typescript
+const app = await api.getApplication({ appId: "YOUR_APP_ID" });
+const updated = await app.update({ memoryMB: app.data.allocatedMemoryMB * 2 });
+
+if (updated.restartRequired) {
+    await app.restart();
+}
+```
+
+<Warning>
+  `environmentVariables` replaces the whole list. Leave it out to keep the current variables.
+</Warning>
+
+## Deploy a new version of the code
+
+Zip your project, send it to the root of the application and restart. Omit `path` to upload to the root, or pass a directory to target it.
+
+```typescript
+import fs from "fs";
+
+const app = await api.getApplication({ appId: "YOUR_APP_ID" });
+
+await app.uploadFile({ file: await fs.promises.readFile("./release.zip"), path: "/" });
+await app.restart();
+```
+
+Files with the same name are overwritten. If the application is stopped, use `start` instead of `restart`.
+
+## Save a copy before you change something
+
+```typescript
+import fs from "fs";
+
+const app = await api.getApplication({ appId: "YOUR_APP_ID" });
+const zip = await app.downloadFile(); // the whole application, as a zip
+
+await fs.promises.writeFile(`./backup-${Date.now()}.zip`, zip);
+```
+
+The archive leaves out `node_modules`, `.npm`, `.git`, `.cache` and `.bun`. The API accepts 20 downloads per minute.
+
+## List every application
+
+Use `getApplications` and follow `pagination.hasNextPage` to the last page. This example requests the summary view for a list of application names.
+
+```typescript
+const everyApplication = [];
+for (let page = 1; ; page++) {
+    const { applications, pagination } = await api.getApplications({ page, limit: 20, view: "summary" });
+    everyApplication.push(...applications);
+    if (!pagination.hasNextPage) break;
+}
+```
+
+Add `team: "YOUR_TEAM_ID"` to the options to list a team?s applications.
+
+## Find out why an application is offline
+
+The SDK types do not include the `suspension` and `shutdownNotice` fields, but the API returns them, so read them with a cast:
+
+```typescript
+const app = await api.getApplication({ appId: "YOUR_APP_ID" });
+const data = app.data as typeof app.data & {
+    suspension?: { active: boolean; reason: string; suspendedAt: string };
+    shutdownNotice?: { kind: "request_limit"; limitPerMinute?: number; domain?: string; stoppedAt: string };
+};
+
+if (data.status === "suspended") {
+    console.log(`Suspended by the team: ${data.suspension?.reason}`);
+} else if (data.shutdownNotice) {
+    console.log(`Too many requests to ${data.shutdownNotice.domain}, turned off at ${data.shutdownNotice.stoppedAt}`);
+} else if (!data.currentResourceMetrics.online) {
+    console.log("Stopped, or the code ended. Read the logs.");
+}
+```
+
+See [why an application stopped](/en/guides/why-an-application-stopped) for what to do in each case.
+
+## Retry when the API answers 429
+
+The SDK never retries. A `429` means the request was refused, so waiting and sending it again is safe.
+
+```typescript
+async function withRetry<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await run();
+        } catch (error: any) {
+            if (error.response?.status !== 429 || attempt >= attempts) throw error;
+            const seconds = Number(error.response.headers["retry-after"] ?? 1);
+            await sleep(seconds * 1000);
+        }
+    }
+}
+
+const app = await withRetry(() => api.getApplication({ appId: "YOUR_APP_ID" }));
+```
+
+## Work on many applications without hitting the limits
+
+Creating, updating and uploading accept one request every 3 seconds each. Do them one at a time, with a pause:
+
+```typescript
+const appIds = ["APP_ID_1", "APP_ID_2"];
+
+for (const appId of appIds) {
+    await withRetry(() => api.restartApplication({ appId }));
+    await sleep(3500);
+}
+```
+
+Start, stop and restart of applications are only part of the general limit (180 requests per minute), but keep the pause when you change many at once. See [Limits](/en/api-reference/api-limits).
+
+## Create a PostgreSQL database and build its connection URL
+
+Read the public connection fields from the SDK. Supply the password you used to create the database and keep the URL private. If your deployment is still provisioning, fetch the database again once it is active.
+
+```typescript
+const password = process.env.DB_INITIAL_PASSWORD!;
+const created = await api.createDatabase({
+    type: "postgresql", name: "Main database", memoryMB: 512,
+    username: "app", database: "app", password,
+});
+
+const { connection } = await api.getDatabase({ databaseId: created._id });
+if (connection.port === null || !connection.username || !connection.database) {
+    throw new Error("Connection details are not ready. Try again once the database is active.");
+}
+
+const url = new URL("postgresql://localhost");
+url.hostname = connection.host.includes(":") && !connection.host.startsWith("[")
+    ? `[${connection.host}]`
+    : connection.host;
+url.port = String(connection.port);
+url.username = encodeURIComponent(connection.username);
+url.password = encodeURIComponent(password);
+url.pathname = "/" + encodeURIComponent(connection.database);
+const connectionString = url.toString(); // Pass to your PostgreSQL client.
+```
+
+## Follow an application console
+
+This example reads the frames emitted by the CamposCloud console, prints each log event and exits when you press Ctrl+C or the server ends the stream. See [Live console](/en/sdk/javascript/client#live-console) for the other event types.
+
+```typescript
+async function followConsole(appId: string) {
+    const controller = new AbortController();
+    const stop = () => controller.abort();
+    process.once("SIGINT", stop);
+
+    try {
+        const stream = await api.getApplicationLogs({ appId, tail: 20, signal: controller.signal });
+        stream.setEncoding("utf8");
+        let pending = "";
+        for await (const chunk of stream) {
+            pending += chunk;
+            const frames = pending.split("\n\n");
+            pending = frames.pop() ?? "";
+            for (const frame of frames) {
+                const lines = frame.split("\n");
+                if (lines.includes("event: end")) return;
+                if (!lines.includes("event: log")) continue;
+                const message = lines.filter((line) => line.startsWith("data:"))
+                    .map((line) => line.slice(5).replace(/^ /, "")).join("\n");
+                process.stdout.write(message + "\n");
+            }
+        }
+    } catch (error) {
+        const canceled = error instanceof Error && ["CanceledError", "AbortError"].includes(error.name);
+        if (!controller.signal.aborted || !canceled) throw error;
+    } finally {
+        process.off("SIGINT", stop);
+    }
+}
+
+await followConsole(appId);
+```
+
+## Invite a teammate with console access
+
+Supply the permissions you want to grant. A role overrides individual invite permissions, so leave `roleId` out when assigning access directly.
+
+```typescript
+const { message } = await api.inviteTeamMember({
+    teamId,
+    email: "teammate@example.com",
+    permissions: { canSeeApplicationLogs: true },
+});
+console.log(message);
+```

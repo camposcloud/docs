@@ -1,10 +1,10 @@
 ---
-title: 'Application'
-description: 'Reference of the Application class returned by getApplication and createApplication.'
+title: 'Aplicação'
+description: 'Referência da classe Application devolvida por getApplication e createApplication.'
 icon: 'box'
 ---
 
-`Application` is a small helper that binds an application to the client, so you do not have to repeat its ID. You get one from [`getApplication`](/sdk/javascript/client#getapplication) or [`createApplication`](/sdk/javascript/client#createapplication).
+`Application` é um pequeno auxiliar que prende uma aplicação ao cliente, para você não repetir o ID dela. Você recebe uma de [`getApplication`](/sdk/javascript/client#getapplication) ou [`createApplication`](/sdk/javascript/client#createapplication).
 
 ```typescript
 const app = await api.getApplication({ appId: "YOUR_APP_ID" });
@@ -13,7 +13,7 @@ console.log(app.data.name);
 await app.restart();
 ```
 
-The class is also exported by the package (`import { Application } from "@camposcloud/sdk"` in TypeScript), mainly to be used as a type.
+A classe também é exportada pelo pacote (`import { Application } from "@camposcloud/sdk"` no TypeScript), principalmente para ser usada como tipo.
 
 ## data
 
@@ -21,7 +21,7 @@ The class is also exported by the package (`import { Application } from "@campos
 readonly data: ApplicationResponseData
 ```
 
-The application exactly as the API returned it when the instance was created. See [`ApplicationResponseData`](/sdk/javascript/types#applicationresponsedata).
+A aplicação exatamente como a API a devolveu quando a instância foi criada. Veja [`ApplicationResponseData`](/sdk/javascript/types#applicationresponsedata).
 
 ```typescript
 const app = await api.getApplication({ appId: "YOUR_APP_ID" });
@@ -33,14 +33,14 @@ console.log(app.data.githubDeploys?.map((deploy) => deploy._id));
 ```
 
 <Warning>
-  `data` is a snapshot. It is **not** refreshed by `start()`, `stop()`, `restart()` or `update()`. Use the value returned by those methods, or call `getApplication` again, to read the current state.
+  `data` é uma foto do momento. Ela **não** é atualizada por `start()`, `stop()`, `restart()` ou `update()`. Use o valor devolvido por esses métodos, ou chame `getApplication` de novo, para ler o estado atual.
 </Warning>
 
-## Methods
+## Métodos
 
-Every method calls the matching method of the [client](/sdk/javascript/client) with `appId` set to `data._id`, so the same behaviour, errors and limits apply.
+Cada método chama o método equivalente do [cliente](/sdk/javascript/client) com `appId` igual a `data._id`, então valem o mesmo comportamento, os mesmos erros e os mesmos limites.
 
-| Method | Calls | Returns |
+| Método | Chama | Devolve |
 | --- | --- | --- |
 | `start()` | [`startApplication`](/sdk/javascript/client#startapplication) | `Promise<ApplicationResponseData>` |
 | `stop()` | [`stopApplication`](/sdk/javascript/client#stopapplication) | `Promise<ApplicationResponseData>` |
@@ -68,7 +68,7 @@ const state = await app.start();
 console.log(state.currentResourceMetrics.online);
 ```
 
-Throws when the application is already running (the API answers with `500`).
+Lança erro quando a aplicação já está rodando (a API responde com `500`).
 
 ### stop
 
@@ -80,7 +80,7 @@ stop(): Promise<ApplicationResponseData>
 await app.stop();
 ```
 
-Throws when the application is already stopped (the API answers with `500`).
+Lança erro quando a aplicação já está parada (a API responde com `500`).
 
 ### restart
 
@@ -92,7 +92,7 @@ restart(): Promise<ApplicationResponseData>
 await app.restart();
 ```
 
-Throws when the application is not running and has no pending settings (the API answers with `500`).
+Lança erro quando a aplicação não está rodando e não tem configurações pendentes (a API responde com `500`).
 
 ### delete
 
@@ -105,7 +105,7 @@ const response = await app.delete();
 console.log(response.data.message);
 ```
 
-Deletes the application. This cannot be undone, and the instance must not be used afterwards.
+Apaga a aplicação. Não dá para desfazer, e a instância não deve ser usada depois.
 
 ### update
 
@@ -113,7 +113,7 @@ Deletes the application. This cannot be undone, and the instance must not be use
 update(data: Omit<UpdateApplicationDataParams, "appId">): Promise<ApplicationResponseData>
 ```
 
-Takes the same fields as [`updateApplication`](/sdk/javascript/client#updateapplication), without `appId`. Supply only the settings you want to change.
+Recebe os mesmos campos de [`updateApplication`](/sdk/javascript/client#updateapplication), sem `appId`. Mande só as configurações que você quer mudar.
 
 ```typescript
 const updated = await app.update({ memoryMB: 512 });
@@ -136,7 +136,7 @@ const zip = await fs.promises.readFile("./update.zip");
 await app.uploadFile({ file: zip, path: "/" });
 ```
 
-The promise resolves to `{ message: string }` and rejects on failure. Pass a single options object. The SDK requires a `Buffer` containing a ZIP and URL-encodes the supplied path. Omit `path` to extract into the root.
+A promise resolve com `{ message: string }` e é rejeitada em caso de falha. Passe um único objeto de opções. O SDK exige um `Buffer` com um ZIP e codifica o caminho informado como URL. Omita `path` para extrair na raiz.
 
 ### downloadFile
 
@@ -154,12 +154,12 @@ const onlySrc = await app.downloadFile({ path: "/src" });
 await fs.promises.writeFile("./src.zip", onlySrc);
 ```
 
-The argument is optional. The SDK URL-encodes the supplied path. The result is always a ZIP archive.
+O argumento é opcional. O SDK codifica o caminho informado como URL. O resultado é sempre um arquivo ZIP.
 
 
 ### verifyCustomDomain
 
-Publish the TXT record for the pending domain first. The [client reference](/sdk/javascript/client#verifycustomdomain) describes the local validation. Returns `{ verified: boolean }`.
+Antes, publique o registro TXT do domínio pendente. A [referência do cliente](/sdk/javascript/client#verifycustomdomain) descreve a validação local. Devolve `{ verified: boolean }`.
 
 ```typescript
 await app.verifyCustomDomain();
@@ -167,7 +167,7 @@ await app.verifyCustomDomain();
 
 ### logs
 
-Optional [`LogStreamOptions`](/sdk/javascript/types#logstreamoptions) controls history and cancellation. See [Live console](/sdk/javascript/client#live-console) for frame handling. The [client reference](/sdk/javascript/client#getapplicationlogs) describes the local validation. Returns `Readable`.
+O [`LogStreamOptions`](/sdk/javascript/types#logstreamoptions) opcional controla o histórico e o cancelamento. Veja o [console ao vivo](/sdk/javascript/client#console-ao-vivo) para saber como tratar os frames. A [referência do cliente](/sdk/javascript/client#getapplicationlogs) descreve a validação local. Devolve `Readable`.
 
 ```typescript
 const stream = await app.logs({ tail: 20 });
@@ -175,7 +175,7 @@ const stream = await app.logs({ tail: 20 });
 
 ### listFiles
 
-Omit options or `path`, or pass `path: ""`, to list the root. The [client reference](/sdk/javascript/files#listfiles) describes the local validation. Returns [`ApplicationFilesResponse`](/sdk/javascript/types#applicationfilesresponse).
+Omita as opções ou o `path`, ou passe `path: ""`, para listar a raiz. A [referência do cliente](/sdk/javascript/files#listfiles) descreve a validação local. Devolve [`ApplicationFilesResponse`](/sdk/javascript/types#applicationfilesresponse).
 
 ```typescript
 const listing = await app.listFiles({ path: "/config" });
@@ -183,7 +183,7 @@ const listing = await app.listFiles({ path: "/config" });
 
 ### deleteFiles
 
-Pass 1–50 non-root paths. The [client reference](/sdk/javascript/files#deletefiles) describes the local validation. Returns [`DeleteFilesResponse`](/sdk/javascript/types#deletefilesresponse).
+Passe de 1 a 50 caminhos que não sejam a raiz. A [referência do cliente](/sdk/javascript/files#deletefiles) descreve a validação local. Devolve [`DeleteFilesResponse`](/sdk/javascript/types#deletefilesresponse).
 
 ```typescript
 const { failed } = await app.deleteFiles({ files: ["/old.json"] });
@@ -191,7 +191,7 @@ const { failed } = await app.deleteFiles({ files: ["/old.json"] });
 
 ### createFile
 
-Pass [`CreateFileOptions`](/sdk/javascript/types#createfileoptions). The [client reference](/sdk/javascript/files#createfile) describes the local validation. Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+Passe [`CreateFileOptions`](/sdk/javascript/types#createfileoptions). A [referência do cliente](/sdk/javascript/files#createfile) descreve a validação local. Devolve [`MessageResponse`](/sdk/javascript/types#messageresponse).
 
 ```typescript
 await app.createFile({ path: "/", name: "config", isDirectory: true });
@@ -199,7 +199,7 @@ await app.createFile({ path: "/", name: "config", isDirectory: true });
 
 ### renameFile
 
-Pass a source path and a single new name. The [client reference](/sdk/javascript/files#renamefile) describes the local validation. Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+Passe um caminho de origem e um único nome novo. A [referência do cliente](/sdk/javascript/files#renamefile) descreve a validação local. Devolve [`MessageResponse`](/sdk/javascript/types#messageresponse).
 
 ```typescript
 await app.renameFile({ filePath: "/old.json", newName: "new.json" });
@@ -207,7 +207,7 @@ await app.renameFile({ filePath: "/old.json", newName: "new.json" });
 
 ### moveFiles
 
-Pass 1–50 source paths and the destination directory. The [client reference](/sdk/javascript/files#movefiles) describes the local validation. Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+Passe de 1 a 50 caminhos de origem e o diretório de destino. A [referência do cliente](/sdk/javascript/files#movefiles) descreve a validação local. Devolve [`MessageResponse`](/sdk/javascript/types#messageresponse).
 
 ```typescript
 await app.moveFiles({ filePath: ["/new.json"], pathTarget: "/config" });

@@ -11,7 +11,7 @@ An application that is offline is almost always one of four cases. The dashboard
 | `shutdownNotice` in the application | It sent too many requests to the same address | [Fix the cause and start it again](#too-many-requests) |
 | `status` is `suspended` | The CamposCloud team suspended it | [Read the reason and contact support](#suspended-by-the-team) |
 | Your plan is past its end date | The plan ended and the grace period started | [Renew the plan](#plan-ended) |
-| None of the above | You, a team member or your own code stopped it | Start it again, and check the [logs](/api-reference/endpoint/v1/applications/logs) |
+| None of the above | You, a team member or your own code stopped it | Start it again, and check the [logs](/en/api-reference/endpoint/v1/applications/logs) |
 
 ## The "Why did it stop?" button and the error code
 
@@ -42,7 +42,7 @@ curl https://api.camposcloud.com/v1/apps/APP_ID/stops \
 }
 ```
 
-To read one stop by its code, use [`GET /v1/stops/{code}`](/api-reference/endpoint/v1/applications/stopByCode). An exit code of `137` almost always means the application ran out of memory; `1` means its own code ended with an error, which the last lines of the [logs](/api-reference/endpoint/v1/applications/logs) show.
+To read one stop by its code, use [`GET /v1/stops/{code}`](/en/api-reference/endpoint/v1/applications/stopByCode). An exit code of `137` almost always means the application ran out of memory; `1` means its own code ended with an error, which the last lines of the [logs](/en/api-reference/endpoint/v1/applications/logs) show.
 
 ## Too many requests
 
@@ -72,7 +72,7 @@ The usual causes are:
 - a bot repeating the same call over and over;
 - a reconnection that retries immediately instead of waiting longer after each failure.
 
-Fix it, then start the application again from the dashboard or with [`POST /v1/apps/{appId}/start`](/api-reference/endpoint/v1/applications/start). Starting it removes the notice.
+Fix it, then start the application again from the dashboard or with [`POST /v1/apps/{appId}/start`](/en/api-reference/endpoint/v1/applications/start). Starting it removes the notice.
 
 <Tip>
   When you retry a failed call, wait longer after every attempt (1 s, 2 s, 4 s...) and stop after a few tries. This alone prevents most cases.

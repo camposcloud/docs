@@ -1,16 +1,16 @@
 ---
-title: 'Client'
-description: 'A small Python client for the CamposCloud API that you copy into your project, with every method explained.'
+title: 'Cliente'
+description: 'Um pequeno cliente Python para a API da CamposCloud, que você copia para o seu projeto, com cada método explicado.'
 icon: 'code'
 ---
 
-There is no official Python package yet, so this page gives you a client to **copy into your project** (for example as `camposcloud.py`). It is plain [`requests`](https://pypi.org/project/requests/), one method per endpoint, and it covers more than the [JavaScript SDK](/sdk/javascript/client): pagination, databases and your own error class.
+Ainda não há um pacote oficial para Python, então esta página traz um cliente para você **copiar para o seu projeto** (por exemplo, como `camposcloud.py`). Ele usa só o [`requests`](https://pypi.org/project/requests/), tem um método por endpoint e cobre mais que o [SDK JavaScript](/sdk/javascript/client): paginação, bancos e uma classe de erro própria.
 
 ```bash
 pip install requests
 ```
 
-## The client
+## O cliente
 
 ```python camposcloud.py
 import json
@@ -21,7 +21,7 @@ import requests
 
 
 class CamposCloudError(Exception):
-    """The API answered with an error status."""
+    """A API respondeu com um status de erro."""
 
     def __init__(self, status: int, message: str):
         super().__init__(f"{status}: {message}")
@@ -49,7 +49,7 @@ class CamposCloud:
         for attempt in range(self.max_retries + 1):
             response = self.session.request(method, f"{self.base_url}{path}", timeout=self.timeout, **kwargs)
 
-            # A 429 means the request was refused, so it is safe to send it again after waiting.
+            # Um 429 quer dizer que a requisição foi recusada, então é seguro mandá-la de novo depois de esperar.
             if response.status_code == 429 and attempt < self.max_retries:
                 time.sleep(float(response.headers.get("Retry-After", "1")))
                 if "files" in kwargs:
@@ -66,19 +66,19 @@ class CamposCloud:
 
             return response.content if binary else response.json()
 
-    # Account
+    # Conta
 
     def get_me(self) -> dict:
         return self._request("GET", "/users/@me")["user"]
 
-    # Applications
+    # Aplicações
 
     def list_apps(self, page: int = 1, limit: int = 10, team: Optional[str] = None, name: Optional[str] = None) -> dict:
         params = {"page": page, "limit": limit, "team": team, "name": name}
         return self._request("GET", "/apps", params={k: v for k, v in params.items() if v is not None})
 
     def iter_apps(self, **filters: Any) -> Iterator[dict]:
-        """Every application, page after page."""
+        """Todas as aplicações, página após página."""
         page = 1
         while True:
             result = self.list_apps(page=page, **filters)
@@ -91,8 +91,8 @@ class CamposCloud:
         return self._request("GET", f"/apps/{app_id}")
 
     def create_app(self, zip_path: str, app_name: str, runtime: str, memory_mb: int, **fields: Any) -> dict:
-        """Extra fields use the names of the API: mainFile, startupCommand, exposedViaWeb, port,
-        assignedSubdomain, autoRestartEnabled, team and environmentVariables (a list of {key, value})."""
+        """Os campos extras usam os nomes da API: mainFile, startupCommand, exposedViaWeb, port,
+        assignedSubdomain, autoRestartEnabled, team e environmentVariables (uma lista de {key, value})."""
         data = {"appName": app_name, "runtimeEnvironment": runtime, "memoryMB": memory_mb}
         for key, value in fields.items():
             if value is None:
@@ -108,7 +108,7 @@ class CamposCloud:
             return self._request("POST", "/apps/create", files={"file": zip_file}, data=data)
 
     def update_app(self, app_id: str, **fields: Any) -> dict:
-        """Only the fields you pass are changed. Check `restartRequired` in the result."""
+        """Só os campos que você passar são mudados. Confira `restartRequired` no resultado."""
         return self._request("POST", f"/apps/{app_id}/update", json=fields)
 
     def start_app(self, app_id: str) -> dict:
@@ -123,18 +123,18 @@ class CamposCloud:
     def delete_app(self, app_id: str) -> dict:
         return self._request("DELETE", f"/apps/{app_id}/delete")
 
-    # Files
+    # Arquivos
 
     def upload(self, app_id: str, zip_path: str, path: str = "/") -> dict:
         with open(zip_path, "rb") as zip_file:
             return self._request("POST", f"/apps/{app_id}/upload", params={"path": path}, files={"file": zip_file})
 
     def download(self, app_id: str, path: Optional[str] = None) -> bytes:
-        """A zip archive, even when `path` is a single file."""
+        """Um arquivo zip, mesmo quando `path` é um único arquivo."""
         params = {"path": path} if path else None
         return self._request("GET", f"/apps/{app_id}/download", params=params, binary=True)
 
-    # Teams
+    # Times
 
     def list_teams(self) -> list:
         return self._request("GET", "/teams")
@@ -142,7 +142,7 @@ class CamposCloud:
     def get_team(self, team_id: str) -> dict:
         return self._request("GET", f"/teams/{team_id}")
 
-    # Databases
+    # Bancos
 
     def list_databases(self, page: int = 1, limit: int = 10) -> dict:
         return self._request("GET", "/databases", params={"page": page, "limit": limit})
@@ -167,10 +167,10 @@ class CamposCloud:
 ```
 
 <Note>
-  The code was tested against a local stand-in server that checks the method, path, headers, query string, multipart body, error handling and the retry on `429`. It has not been published as a package, so read it before you depend on it.
+  O código foi testado contra um servidor local de teste que confere o método, o caminho, os cabeçalhos, a query string, o corpo multipart, o tratamento de erros e a nova tentativa em `429`. Ele não foi publicado como pacote, então leia-o antes de depender dele.
 </Note>
 
-## Using it
+## Usando
 
 ```python
 import os
@@ -183,22 +183,22 @@ print(f"Hello {me['name']}")
 ```
 
 <Danger type="alert">
-  Dont put your API Key directly in your code. Load it from an environment variable.
+  Não coloque sua API Key direto no código. Leia-a de uma variável de ambiente.
 </Danger>
 
-### Applications
+### Aplicações
 
 ```python
-# Every application, page after page (the JavaScript SDK only returns the first 10)
+# Todas as aplicações, página após página (o SDK JavaScript só devolve as 10 primeiras)
 for app in api.iter_apps():
     online = app.get("currentResourceMetrics", {}).get("online")
     print(app["_id"], app["name"], "online" if online else "offline")
 
-# Only the ones of a team
+# Só as de um time
 for app in api.iter_apps(team="YOUR_TEAM_ID"):
     print(app["name"])
 
-# Create from a zip file
+# Criar a partir de um arquivo zip
 app = api.create_app(
     "my-app.zip",
     app_name="my-api",
@@ -211,30 +211,30 @@ app = api.create_app(
     environmentVariables=[{"key": "NODE_ENV", "value": "production"}],
 )
 
-# Change one setting: only what you pass is changed
+# Mudar uma configuração: só o que você passar é mudado
 updated = api.update_app(app["_id"], memoryMB=512)
 if updated.get("restartRequired"):
     api.restart_app(app["_id"])
 ```
 
-The extra arguments of `create_app` and `update_app` are the fields of [`POST /v1/apps/create`](/api-reference/endpoint/v1/applications/create) and [`POST /v1/apps/{appId}/update`](/api-reference/endpoint/v1/applications/update), with the names the API uses. A value of `None` is left out of the request.
+Os argumentos extras de `create_app` e `update_app` são os campos de [`POST /v1/apps/create`](/api-reference/endpoint/v1/applications/create) e [`POST /v1/apps/{appId}/update`](/api-reference/endpoint/v1/applications/update), com os nomes que a API usa. Um valor `None` fica de fora da requisição.
 
-### Files
+### Arquivos
 
 ```python
-# Send a zip: it is extracted into the folder you choose
+# Enviar um zip: ele é extraído na pasta que você escolher
 api.upload(app["_id"], "update.zip", path="/")
 api.restart_app(app["_id"])
 
-# Download a folder, or the whole application, as a zip
+# Baixar uma pasta, ou a aplicação inteira, como zip
 data = api.download(app["_id"], path="/src")
 with open("src-backup.zip", "wb") as backup:
     backup.write(data)
 ```
 
-The path is sent URL encoded, so spaces and characters such as `&` are safe. `download` always returns a **zip**, even for a single file.
+O caminho é enviado codificado como URL, então espaços e caracteres como `&` não dão problema. O `download` sempre devolve um **zip**, mesmo para um único arquivo.
 
-### Databases
+### Bancos
 
 ```python
 database = api.create_database(
@@ -246,7 +246,7 @@ database = api.create_database(
     password="A_STRONG_PASSWORD",
 )
 
-# Wait until it is ready, then read where to connect
+# Espere ficar pronto e então leia onde conectar
 import time
 
 while api.get_database(database["_id"])["status"] != "active":
@@ -255,11 +255,11 @@ while api.get_database(database["_id"])["status"] != "active":
 print(api.get_database(database["_id"])["connection"])
 ```
 
-See [databases](/guides/databases) for what each type needs. The password is never returned by the API.
+Veja [bancos de dados](/guides/databases) para saber o que cada tipo precisa. A API nunca devolve a senha.
 
-## Errors
+## Erros
 
-Every error status raises `CamposCloudError`, with the HTTP `status` and the `message` of the API. Use the status in your code, not the message:
+Todo status de erro lança `CamposCloudError`, com o `status` HTTP e a `message` da API. Use o status no seu código, não a mensagem:
 
 ```python
 try:
@@ -273,23 +273,23 @@ except CamposCloudError as error:
         raise
 ```
 
-A network failure or a timeout raises the exception of `requests` itself (`requests.RequestException`).
+Uma falha de rede ou um timeout lança a própria exceção do `requests` (`requests.RequestException`).
 
-### Rate limits
+### Limites de requisições
 
-On a `429` the client waits the seconds in the `Retry-After` header and sends the request again, up to `max_retries` times (3 by default) before raising. A request that got `429` was refused, so repeating it is safe. Other errors are never retried.
+Em um `429`, o cliente espera os segundos do cabeçalho `Retry-After` e manda a requisição de novo, até `max_retries` vezes (3 por padrão) antes de lançar o erro. Uma requisição que recebeu `429` foi recusada, então repeti-la é seguro. Os outros erros nunca são repetidos.
 
-The limits are described in [Limits](/api-reference/api-limits). The ones you hit first are 1 creation, update or upload every 3 seconds. Space them out in loops.
+Os limites estão descritos em [Limites](/api-reference/api-limits). Os que você encontra primeiro são 1 criação, atualização ou envio a cada 3 segundos. Espaçe-os em laços.
 
-## Differences from the JavaScript SDK
+## Diferenças em relação ao SDK JavaScript
 
-| | JavaScript SDK | This client |
+| | SDK JavaScript | Este cliente |
 | --- | --- | --- |
-| Pagination | First page only | `iter_apps` goes through all pages |
-| Teams of the application list | Not available | `team` filter |
-| Databases | Not available | Yes |
-| Expose to the web | Not possible (no `port`) | `exposedViaWeb`, `port` and `assignedSubdomain` |
-| `path` of files | Not encoded | Encoded |
-| Errors | Axios errors | `CamposCloudError` |
-| Retry on `429` | No | Yes |
-| Maintained by CamposCloud | Yes | No: it is a copy-paste example |
+| Paginação | Só a primeira página | `iter_apps` percorre todas as páginas |
+| Times na lista de aplicações | Não disponível | Filtro `team` |
+| Bancos | Não disponível | Sim |
+| Expor na web | Não é possível (sem `port`) | `exposedViaWeb`, `port` e `assignedSubdomain` |
+| `path` dos arquivos | Não codificado | Codificado |
+| Erros | Erros do Axios | `CamposCloudError` |
+| Nova tentativa em `429` | Não | Sim |
+| Mantido pela CamposCloud | Sim | Não: é um exemplo para copiar e colar |
