@@ -1,0 +1,123 @@
+---
+title: 'Introduction'
+description: 'Everything you need to know before making your first request to the CamposCloud API.'
+icon: 'book-open'
+---
+
+<Info>
+  Building with AI? This whole documentation is also in plain text at [docs.camposcloud.com/llms-full.txt](https://docs.camposcloud.com/llms-full.txt), generated from these pages. Give it to your assistant and it answers about the API without inventing endpoints. [How to use it](/en/guides/docs-for-ai).
+</Info>
+
+## Base URL
+
+All endpoints of the API are served over HTTPS under the following base URL:
+
+```
+https://api.camposcloud.com/v1
+```
+
+## Authentication
+
+All API endpoints are authenticated using your API Key, sent as a Bearer token in the `Authorization` header. See [Authentication](/en/api-reference/authentication) to learn how to get one.
+
+```bash
+curl https://api.camposcloud.com/v1/users/@me \
+  -H "Authorization: Bearer YOUR_API_KEY_HERE"
+```
+
+## Requests
+
+- Request bodies are sent as JSON (`Content-Type: application/json`), except for the endpoints that receive a file (`POST /v1/apps/create` and `POST /v1/apps/{appId}/upload`), which use `multipart/form-data`.
+- IDs (applications, teams, users) are 24 character hexadecimal strings.
+- Some endpoints reject fields they do not know with a `400` error, so only send the fields that are documented.
+
+## Responses
+
+Successful responses are JSON, except for `GET /v1/apps/{appId}/download`, which returns a zip archive.
+
+## Errors
+
+Every error is returned with the matching HTTP status and a JSON body with a single `error` field:
+
+```json
+{
+  "error": "Application not found."
+}
+```
+
+Many errors also carry a `code`, a stable identifier, and sometimes extra fields with details:
+
+```json
+{
+  "error": "A memória total excede o limite do seu plano.",
+  "code": "PLAN_MEMORY_LIMIT",
+  "requestedMB": 1024,
+  "availableMB": 256
+}
+```
+
+<Note>
+  Error messages are meant for humans and can be in English or in Portuguese depending on the endpoint. In your code, use the HTTP status and, when present, the `code`, never the message.
+</Note>
+
+| Status | Meaning |
+| --- | --- |
+| `400` | The request is invalid: a parameter is missing, has the wrong format or is not allowed. |
+| `401` | The API Key is missing or invalid. |
+| `403` | You are not allowed to perform the action (not the owner, missing team permission or no active plan). |
+| `404` | The resource does not exist, or it is not yours and you are not in its team. |
+| `429` | A [rate limit](/en/api-reference/api-limits) was exceeded. |
+| `500` | Unexpected error. Some predictable situations also end here, for example starting an application that is already running or reading a file that does not exist. They are listed in each endpoint. |
+| `503` | No node is available to host a new application. |
+
+## Pagination
+
+`GET /v1/apps` is paginated. It returns 10 applications per page by default and accepts the `page` and `limit` query parameters. The response includes a `pagination` object:
+
+```json
+{
+  "applications": [],
+  "totalUsedRAM": 768,
+  "pagination": {
+    "totalItems": 12,
+    "totalPages": 2,
+    "currentPage": 1,
+    "itemsPerPage": 10,
+    "hasNextPage": true,
+    "hasPrevPage": false
+  }
+}
+```
+
+Keep requesting the next page while `hasNextPage` is `true`.
+
+## Teams and permissions
+
+Applications and databases can belong to a team. The owner of a team can do everything; members can only do what their permissions allow. The permission required by each endpoint is listed in its description. Teams also have roles (named sets of permissions, returned in `roles`); you can invite someone with a role through `roleId`.
+
+| Permission | Allows |
+| --- | --- |
+| `canCreateApplication` | Create applications in the team. |
+| `canDeleteApplication` | Delete applications of the team. |
+| `canUpdateApplicationSettings` | Update the settings of applications of the team. |
+| `canChangeStatusApplication` | Start, stop and restart applications of the team. |
+| `canSeeApplicationFiles` | List, read and download files of applications of the team. |
+| `canEditApplicationFiles` | Upload files to applications of the team. |
+| `canDeleteApplicationFiles` | Delete files of applications of the team. |
+| `canManageApplicationBackup` | Manage backups of applications of the team. |
+| `canCreateDatabase` | Create databases in the team. |
+| `canDeleteDatabase` | Delete databases of the team. |
+| `canUpdateDatabaseSettings` | Update the settings of databases of the team. |
+| `canChangeStatusDatabase` | Start, stop and restart databases of the team. |
+| `canSeeApplicationLogs` | Read the console (logs) of applications of the team. |
+| `canSeeApplicationEnv` | See the environment variables of applications of the team. |
+| `canEditApplicationEnv` | Change the environment variables of applications of the team. |
+| `canManageApplicationDomains` | Change the subdomain and the custom domain of applications of the team. |
+| `canDeployApplication` | Deploy applications of the team (GitHub deploys). |
+| `canSeeDatabaseCredentials` | See the credentials of databases of the team. |
+| `canManageMembers` | Invite and remove members and change their permissions, like the owner. |
+
+<Warning>
+  Changing the permissions of a member replaces the whole set: a permission that is not sent becomes `false`. Read the current permissions first and send all of them.
+</Warning>
+

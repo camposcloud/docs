@@ -1,30 +1,30 @@
 ---
-title: 'Databases'
-description: 'Create a MySQL, PostgreSQL, MongoDB or Redis database and connect your application to it.'
+title: 'Bancos de dados'
+description: 'Crie um banco MySQL, PostgreSQL, MongoDB ou Redis e conecte sua aplicação a ele.'
 icon: 'database'
 ---
 
-CamposCloud runs **MySQL**, **PostgreSQL**, **MongoDB** and **Redis** databases. Each one is its own instance with its own memory, which is taken from the same plan as your applications. Every field is described in [`POST /v1/databases/create`](/api-reference/endpoint/v1/databases/create).
+A CamposCloud roda bancos **MySQL**, **PostgreSQL**, **MongoDB** e **Redis**. Cada um é uma instância própria, com memória própria, que sai do mesmo plano das suas aplicações. Cada campo está descrito em [`POST /v1/databases/create`](/api-reference/endpoint/v1/databases/create).
 
-## What each type needs
+## O que cada tipo precisa
 
-| Type | `username` | `database` | `password` |
+| Tipo | `username` | `database` | `password` |
 | --- | --- | --- | --- |
-| `mysql` | Required | Required | Required |
-| `postgresql` | Required | Required | Required |
-| `mongodb` | Required | Not allowed | Required |
-| `redis` | Not allowed | Not allowed | Required |
+| `mysql` | Obrigatório | Obrigatório | Obrigatório |
+| `postgresql` | Obrigatório | Obrigatório | Obrigatório |
+| `mongodb` | Obrigatório | Não aceito | Obrigatório |
+| `redis` | Não aceito | Não aceito | Obrigatório |
 
-- `username`: 3 to 32 letters, numbers or `_`, starting with a letter. Names reserved by the database, such as `root` or `admin`, are refused.
-- `database`: up to 63 letters, numbers or `_`, starting with a letter.
-- `memoryMB`: a JSON **number** (not a string), at least 512 MB by default, and it must fit in the memory left on your plan.
-- `name`: letters, numbers, spaces, `_`, `.` and `-`, starting with a letter or a number.
+- `username`: de 3 a 32 letras, números ou `_`, começando com letra. Nomes reservados pelo banco, como `root` ou `admin`, são recusados.
+- `database`: até 63 letras, números ou `_`, começando com letra.
+- `memoryMB`: um **número** em JSON (não texto), pelo menos 512 MB por padrão, e precisa caber na memória que sobra no seu plano.
+- `name`: letras, números, espaços, `_`, `.` e `-`, começando com letra ou número.
 
 <Warning>
-  The password is **never returned** by the API. Store it when you create the database or when you change it.
+  A API **nunca devolve** a senha. Guarde ao criar o banco ou ao trocá-la.
 </Warning>
 
-## Create it
+## Crie
 
 ```bash
 curl -X POST https://api.camposcloud.com/v1/databases/create \
@@ -36,66 +36,66 @@ curl -X POST https://api.camposcloud.com/v1/databases/create \
     "memoryMB": 512,
     "username": "app_user",
     "database": "app",
-    "password": "A_STRONG_PASSWORD"
+    "password": "UMA_SENHA_FORTE"
   }'
 ```
 
 <Note>
-  Creating, changing and deleting databases share one limit of 1 request every 3 seconds. Starting, stopping and restarting share another, of 10 requests per minute. See the [limits](/api-reference/api-limits).
+  Criar, mudar e apagar bancos dividem um limite de 1 pedido a cada 3 segundos. Iniciar, parar e reiniciar dividem outro, de 10 pedidos por minuto. Veja os [limites](/api-reference/api-limits).
 </Note>
 
-## Wait until it is ready
+## Espere ficar pronto
 
-The database starts as `creating`. Read it with [`GET /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/databaseId) until it is `active`; only then does `connection` hold the address to use.
+O banco começa como `creating`. Leia com [`GET /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/databaseId) até ficar `active`; só então `connection` traz o endereço a usar.
 
-| `status` | Meaning |
+| `status` | Significado |
 | --- | --- |
-| `creating` | Right after creation. Wait. |
-| `active` | Ready to connect. |
-| `rebuilding` | The container is being rebuilt. Wait. |
-| `error` | The last rebuild failed. Contact support on [Discord](https://discord.gg/qKE6mmX47K). |
+| `creating` | Logo depois de criar. Espere. |
+| `active` | Pronto para conectar. |
+| `rebuilding` | O contêiner está sendo refeito. Espere. |
+| `error` | A última recriação falhou. Fale com o suporte no [Discord](https://discord.gg/qKE6mmX47K). |
 
-## Connect your application
+## Conecte sua aplicação
 
-`connection` has the `host` and `port` to use, plus the `username` and the `database`. With the password you stored, the connection string is:
+`connection` tem o `host` e a `port` a usar, além do `username` e do `database`. Com a senha que você guardou, o endereço de conexão fica:
 
-| Type | Connection string |
+| Tipo | Endereço de conexão |
 | --- | --- |
 | `postgresql` | `postgresql://<username>:<password>@<host>:<port>/<database>` |
 | `mysql` | `mysql://<username>:<password>@<host>:<port>/<database>` |
 | `mongodb` | `mongodb://<username>:<password>@<host>:<port>/?authSource=admin` |
 | `redis` | `redis://default:<password>@<host>:<port>` |
 
-Put the string in an [environment variable](/guides/deploying-an-application#changing-it-later) of the application instead of in the code, and restart the application to apply it.
+Ponha o endereço numa [variável de ambiente](/guides/deploying-an-application#mudando-depois) da aplicação, e não no código, e reinicie a aplicação para valer.
 
 <Danger type="alert">
-  A password with characters such as `@`, `:` or `/` breaks the connection string unless it is URL encoded. Prefer a long password made of letters and numbers.
+  Uma senha com caracteres como `@`, `:` ou `/` quebra o endereço de conexão, a não ser que esteja codificada para URL. Prefira uma senha longa só com letras e números.
 </Danger>
 
-## Changing it
+## Mudando
 
-- **Name or memory:** [`PUT /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/update). A memory change only applies the next time the database is started, stopped or restarted, and `restartRequired` is `true` until then.
-- **Password:** [`POST /v1/databases/{databaseId}/update-credentials`](/api-reference/endpoint/v1/databases/updateCredentials). Applications that use the old password stop connecting until you update them.
-- **Power:** [`start`](/api-reference/endpoint/v1/databases/start), [`stop`](/api-reference/endpoint/v1/databases/stop) and [`restart`](/api-reference/endpoint/v1/databases/restart).
-- **Delete:** [`DELETE /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/delete) removes the database and its data. There is no way to undo it.
+- **Nome ou memória:** [`PUT /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/update). Uma mudança de memória só vale na próxima vez que o banco for iniciado, parado ou reiniciado, e `restartRequired` fica `true` até lá.
+- **Senha:** [`POST /v1/databases/{databaseId}/update-credentials`](/api-reference/endpoint/v1/databases/updateCredentials). As aplicações que usam a senha antiga deixam de conectar até você atualizá-las.
+- **Ligar e desligar:** [`start`](/api-reference/endpoint/v1/databases/start), [`stop`](/api-reference/endpoint/v1/databases/stop) e [`restart`](/api-reference/endpoint/v1/databases/restart).
+- **Apagar:** [`DELETE /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/delete) remove o banco e os dados dele. Não tem como desfazer.
 
 ## Backups
 
-Every database is backed up **once a day**, and the copies of the last 7 days are kept. You can also make up to 4 copies of your own, kept until you delete them. A backup is made by the database itself (`mysqldump`, `pg_dump`, `mongodump`, or Redis' RDB file) while it keeps running, then gzipped, encrypted and stored off the server. Backups do not use your plan's space; each copy can be up to 5 GB gzipped.
+Todo banco tem backup **uma vez por dia**, e as cópias dos últimos 7 dias ficam guardadas. Você também pode fazer até 4 cópias suas, guardadas até você apagar. O backup é feito pelo próprio banco (`mysqldump`, `pg_dump`, `mongodump` ou o arquivo RDB do Redis) enquanto ele continua rodando, depois compactado com gzip, criptografado e guardado fora do servidor. Os backups não usam o espaço do seu plano; cada cópia pode ter até 5 GB compactada.
 
-- **List them:** [`GET /v1/databases/{databaseId}/backups`](/api-reference/endpoint/v1/databases/backups).
-- **Back up now:** [`POST /v1/databases/{databaseId}/backups`](/api-reference/endpoint/v1/databases/createBackup). It runs in the background; list the backups to see when it is `done`.
-- **Download:** [`GET .../backups/{backupId}/download`](/api-reference/endpoint/v1/databases/downloadBackup) gives a link that works once, for 5 minutes. The file is `.sql.gz` for MySQL and PostgreSQL, `.archive.gz` for MongoDB (open it with `mongorestore --gzip --archive=<file>`) and `.rdb.gz` for Redis.
-- **Restore:** [`POST .../backups/{backupId}/restore`](/api-reference/endpoint/v1/databases/restoreBackup) replaces all the data of the database with the backup's. A copy of the database as it is is taken first, so you can go back to it. Send the database's name in `confirm`.
+- **Listar:** [`GET /v1/databases/{databaseId}/backups`](/api-reference/endpoint/v1/databases/backups).
+- **Fazer agora:** [`POST /v1/databases/{databaseId}/backups`](/api-reference/endpoint/v1/databases/createBackup). Roda em segundo plano; liste os backups para ver quando fica `done`.
+- **Baixar:** [`GET .../backups/{backupId}/download`](/api-reference/endpoint/v1/databases/downloadBackup) dá um link que funciona uma vez, por 5 minutos. O arquivo é `.sql.gz` no MySQL e no PostgreSQL, `.archive.gz` no MongoDB (abra com `mongorestore --gzip --archive=<arquivo>`) e `.rdb.gz` no Redis.
+- **Restaurar:** [`POST .../backups/{backupId}/restore`](/api-reference/endpoint/v1/databases/restoreBackup) troca todos os dados do banco pelos do backup. Antes, é feita uma cópia do banco como está, para você poder voltar. Mande o nome do banco em `confirm`.
 
-While a backup or a restore runs, starting, stopping, restarting, changing and deleting the database answer `409`.
+Enquanto um backup ou uma restauração roda, iniciar, parar, reiniciar, mudar e apagar o banco respondem `409`.
 
 <Note>
-  For PostgreSQL, the backup holds the database created with it. Other databases you create inside the same instance are not included.
+  No PostgreSQL, o backup guarda o banco criado junto com a instância. Outros bancos que você criar dentro da mesma instância não entram.
 </Note>
 
-If the database is deleted, its backups are kept for 7 more days and can still be downloaded from the **Backups** page of the panel.
+Se o banco for apagado, os backups dele ficam guardados por mais 7 dias e ainda podem ser baixados na página **Backups** do painel.
 
 <Warning>
-  When your [plan ends](/guides/why-an-application-stopped#plan-ended), databases are turned off together with your applications and are deleted if the plan is not renewed.
+  Quando o seu [plano acaba](/guides/why-an-application-stopped#plano-encerrado), os bancos são desligados junto com as aplicações e são apagados se o plano não for renovado.
 </Warning>

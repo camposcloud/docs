@@ -1,50 +1,50 @@
 ---
-title: 'Deploy an application'
-description: 'Create an application from a zip file or a GitHub repository, put it on the web and change it later.'
+title: 'Publicar uma aplicação'
+description: 'Crie uma aplicação a partir de um arquivo zip ou de um repositório do GitHub, coloque na web e mude depois.'
 icon: 'cloud-arrow-up'
 ---
 
-This guide follows an application from the first upload to the first change. Every field is described in [`POST /v1/apps/create`](/api-reference/endpoint/v1/applications/create).
+Este guia acompanha uma aplicação do primeiro envio até a primeira mudança. Cada campo está descrito em [`POST /v1/apps/create`](/api-reference/endpoint/v1/applications/create).
 
-## Before you start
+## Antes de começar
 
-- An [API Key](/api-reference/authentication).
-- Enough memory left in your plan. The memory you give an application is taken from the plan, together with your databases.
-- Your project as a `.zip` file of at most 100 MB. The `node_modules` folders inside it are discarded, so the dependencies are installed again on the platform.
+- Uma [API Key](/api-reference/authentication).
+- Memória sobrando no seu plano. A memória que você dá a uma aplicação sai do plano, junto com a dos seus bancos.
+- O seu projeto num arquivo `.zip` de até 100 MB. As pastas `node_modules` dentro dele são descartadas, e as dependências são instaladas de novo na plataforma.
 
-## 1. Choose how it starts
+## 1. Escolha como ela inicia
 
-An application needs one of these two, and the runtime decides what you can use:
+Uma aplicação precisa de um destes dois, e a linguagem decide o que você pode usar:
 
-| `runtimeEnvironment` | Command when you send only `mainFile` |
+| `runtimeEnvironment` | Comando quando você manda só `mainFile` |
 | --- | --- |
 | `nodejs` | `node <mainFile>` |
 | `bun` | `bun <mainFile>` |
 | `python` | `python -u <mainFile>` |
 
-Campos Cloud can offer more runtimes, like Go. [`GET /v1/runtimes`](/api-reference/endpoint/v1/applications/runtimes) lists them with their `startCommand` and `buildCommand`. A runtime with `mainFile: false` starts with its own command (Go: `go build -o server .`, then `./server`), so you send neither `mainFile` nor `startupCommand`.
+A Campos Cloud pode oferecer mais linguagens, como Go. [`GET /v1/runtimes`](/api-reference/endpoint/v1/applications/runtimes) lista todas, com o `startCommand` e o `buildCommand` de cada uma. Uma linguagem com `mainFile: false` inicia com o próprio comando (Go: `go build -o server .`, depois `./server`), então você não manda nem `mainFile` nem `startupCommand`.
 
-Send `startupCommand` instead when you need something else, for example `npm run start`. When you send both, `startupCommand` is used.
+Mande `startupCommand` quando precisar de outra coisa, por exemplo `npm run start`. Quando você manda os dois, vale o `startupCommand`.
 
-## 2. Choose the memory
+## 2. Escolha a memória
 
-`memoryMB` is required. It must be at least the platform minimum (256 MB by default) and fit in the memory that is left on your plan. When it does not fit, the request is refused, so list your applications and databases first: both [`GET /v1/apps`](/api-reference/endpoint/v1/applications/list) and [`GET /v1/databases`](/api-reference/endpoint/v1/databases/list) return `totalUsedRAM`.
+`memoryMB` é obrigatório. Precisa ser pelo menos o mínimo da plataforma (256 MB por padrão) e caber na memória que sobra no seu plano. Quando não cabe, o pedido é recusado, então liste antes suas aplicações e bancos: tanto [`GET /v1/apps`](/api-reference/endpoint/v1/applications/list) quanto [`GET /v1/databases`](/api-reference/endpoint/v1/databases/list) devolvem `totalUsedRAM`.
 
-## 3. Decide if it is on the web
+## 3. Decida se ela fica na web
 
-An application that only runs in the background, like a bot, does not need to be on the web. Leave `exposedViaWeb` out.
+Uma aplicação que só roda em segundo plano, como um bot, não precisa estar na web. Deixe `exposedViaWeb` de fora.
 
-To put it on the web, send all of these:
+Para colocar na web, mande todos estes:
 
 - `exposedViaWeb`: `true`.
-- `port`: the port your code listens on, from 1 to 65535.
-- `assignedSubdomain`: lowercase letters, numbers and hyphens, up to 63 characters, not used by another application. The address is `https://<subdomain>.camposcloud.app`.
+- `port`: a porta em que o seu código escuta, de 1 a 65535.
+- `assignedSubdomain`: letras minúsculas, números e hífens, até 63 caracteres, sem uso por outra aplicação. O endereço fica `https://<subdominio>.camposcloud.app`.
 
 <Warning>
-  Your code must listen on the same `port` you send, or the platform cannot reach it.
+  O seu código precisa escutar na mesma `port` que você manda, senão a plataforma não chega até ele.
 </Warning>
 
-## 4. Create it
+## 4. Crie
 
 <CodeGroup>
 ```bash curl
@@ -88,59 +88,59 @@ print(response.json())
 ```
 </CodeGroup>
 
-The request is `multipart/form-data`, so `environmentVariables` goes as a **JSON encoded string**, not as separate fields.
+O pedido é `multipart/form-data`, então `environmentVariables` vai como **texto em JSON**, não como campos separados.
 
 <Warning>
-  An environment variable with an empty `value` makes the request fail with `500`. Leave the variable out instead.
+  Uma variável de ambiente com `value` vazio faz o pedido falhar com `500`. Deixe a variável de fora.
 </Warning>
 
 <Note>
-  This endpoint accepts one request every 3 seconds. See the [limits](/api-reference/api-limits).
+  Este endpoint aceita um pedido a cada 3 segundos. Veja os [limites](/api-reference/api-limits).
 </Note>
 
-### From a GitHub repository
+### A partir de um repositório do GitHub
 
-To deploy from a repository instead of a zip, leave `file` out and send `installationId`, `repositoryOwner`, `repositoryName`, `repositoryId` and `branch` together (all five or none). The installation must be a GitHub App installation linked to your account in the dashboard.
+Para publicar a partir de um repositório em vez de um zip, deixe `file` de fora e mande juntos `installationId`, `repositoryOwner`, `repositoryName`, `repositoryId` e `branch` (os cinco ou nenhum). A instalação precisa ser uma instalação do GitHub App ligada à sua conta no painel.
 
-## 5. Wait until it is ready
+## 5. Espere ficar pronta
 
-A new application starts with `status: "creating"` while the platform prepares it. Read it with [`GET /v1/apps/{appId}`](/api-reference/endpoint/v1/applications/appId) until the status changes:
+Uma aplicação nova começa com `status: "creating"` enquanto a plataforma a prepara. Leia com [`GET /v1/apps/{appId}`](/api-reference/endpoint/v1/applications/appId) até o status mudar:
 
-| `status` | Meaning |
+| `status` | Significado |
 | --- | --- |
-| `creating` | Being prepared. Wait; actions on it are refused until it finishes. |
-| `active` | Ready. It runs when `currentResourceMetrics.online` is `true`. |
-| `error` | Rebuilding the container failed. Read the [logs](/api-reference/endpoint/v1/applications/logs) and fix the cause. |
-| `suspended` | Turned off by the team. See [why an application stopped](/guides/why-an-application-stopped#suspended-by-the-team). |
+| `creating` | Sendo preparada. Espere: ações nela são recusadas até terminar. |
+| `active` | Pronta. Ela roda quando `currentResourceMetrics.online` é `true`. |
+| `error` | Falhou ao refazer o contêiner. Leia os [logs](/api-reference/endpoint/v1/applications/logs) e corrija a causa. |
+| `suspended` | Desligada pela equipe. Veja [por que uma aplicação parou](/guides/why-an-application-stopped). |
 
-Then follow the output of the application with [`GET /v1/apps/{appId}/logs`](/api-reference/endpoint/v1/applications/logs).
+Depois acompanhe a saída da aplicação com [`GET /v1/apps/{appId}/logs`](/api-reference/endpoint/v1/applications/logs).
 
-## Changing it later
+## Mudando depois
 
-[`POST /v1/apps/{appId}/update`](/api-reference/endpoint/v1/applications/update) changes only the fields you send. Most changes are **not applied right away**: the response has `restartRequired: true`, and the new settings take effect the next time you start or restart the application.
+[`POST /v1/apps/{appId}/update`](/api-reference/endpoint/v1/applications/update) muda só os campos que você manda. A maioria das mudanças **não vale na hora**: a resposta traz `restartRequired: true`, e as configurações novas valem na próxima vez que você iniciar ou reiniciar a aplicação.
 
 <Steps>
-  <Step title="Update the settings">
-    Change the memory, the startup command, the port or the variables.
+  <Step title="Mude as configurações">
+    Mude a memória, o comando de início, a porta ou as variáveis.
   </Step>
-  <Step title="Apply them">
-    Call [`restart`](/api-reference/endpoint/v1/applications/restart). `restartRequired` goes back to `false`.
+  <Step title="Aplique">
+    Chame [`restart`](/api-reference/endpoint/v1/applications/restart). `restartRequired` volta a `false`.
   </Step>
 </Steps>
 
 <Warning>
-  `environmentVariables` replaces the **whole** list. Omit the field to keep the current variables, send `[]` to remove them all.
+  `environmentVariables` substitui a lista **inteira**. Deixe o campo de fora para manter as variáveis atuais; mande `[]` para remover todas.
 </Warning>
 
-To change the code, send a zip with [`POST /v1/apps/{appId}/upload`](/api-reference/endpoint/v1/filesystem/uploadFile), which is extracted into the folder you choose, and restart. Single files can be changed with the [file system endpoints](/api-reference/endpoint/v1/filesystem/getFiles). To save the files, use [`GET /v1/apps/{appId}/download`](/api-reference/endpoint/v1/filesystem/downloadFile).
+Para mudar o código, mande um zip com [`POST /v1/apps/{appId}/upload`](/api-reference/endpoint/v1/filesystem/uploadFile), que é extraído na pasta que você escolher, e reinicie. Arquivos soltos podem ser mudados com os [endpoints de arquivos](/api-reference/endpoint/v1/filesystem/getFiles). Para guardar os arquivos, use [`GET /v1/apps/{appId}/download`](/api-reference/endpoint/v1/filesystem/downloadFile).
 
-## Next
+## Próximos passos
 
 <Columns cols={2}>
-  <Card title="Databases" icon="database" href="/guides/databases">
-    Create a database and connect your application to it.
+  <Card title="Bancos de dados" icon="database" href="/guides/databases">
+    Crie um banco e conecte sua aplicação a ele.
   </Card>
-  <Card title="Troubleshooting" icon="wrench" href="/guides/troubleshooting">
-    The application is offline or the request failed.
+  <Card title="Solução de problemas" icon="wrench" href="/guides/troubleshooting">
+    A aplicação está offline ou o pedido falhou.
   </Card>
 </Columns>

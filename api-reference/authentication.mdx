@@ -1,45 +1,47 @@
 ---
-title: 'Authentication'
-description: 'In this guide we will teach you how to get your API Token so you can authenticate to our API.'
+title: 'Autenticação'
+description: 'Como conseguir a sua API Key e se autenticar na API da CamposCloud.'
 icon: 'key'
 ---
 
-First you need to enter the [Dashboard](https://camposcloud.com/dashboard/applications), click on "Your Account" and look for the menu called "Developer", After that click on **"Generate New API Key"**
+Entre no [Painel](https://camposcloud.com/dashboard/applications), clique em "Sua conta" e procure o menu "Desenvolvedor". Depois clique em **"Gerar nova API Key"**.
 
 <Note>
-  Dont forget to save your API Key, you will not be able to see it again. If you lose it, you will need to generate a new one.
+  Guarde a sua API Key: ela não aparece de novo. Se você perder, vai precisar gerar outra.
 </Note>
 
 <Warning>
-  Each account has a single API Key. Generating a new one immediately invalidates the previous one.
+  Cada conta tem uma API Key só. Gerar uma nova invalida a anterior na hora.
 </Warning>
 
 <Danger type="alert">
-  Dont share your API Key with anyone, it is a secret key that allows access to your account.
+  Não compartilhe a sua API Key com ninguém. Ela é uma chave secreta que dá acesso à sua conta.
 </Danger>
 
-## Using the API Key
-To use the API Key, you need to add it to the `Authorization` header of your requests, using the `Bearer` scheme. The format is as follows:
+## Usando a API Key
+
+Para usar a API Key, ponha no cabeçalho `Authorization` das suas requisições, com o esquema `Bearer`. O formato é este:
 
 ```json
 {
-  "Authorization": "Bearer YOUR_API_KEY_HERE"
+  "Authorization": "Bearer SUA_API_KEY_AQUI"
 }
 ```
 
-For example, with cURL:
+Por exemplo, com cURL:
 
 ```bash
 curl https://api.camposcloud.com/v1/users/@me \
-  -H "Authorization: Bearer YOUR_API_KEY_HERE"
+  -H "Authorization: Bearer SUA_API_KEY_AQUI"
 ```
 
 <Note>
-  The API Key has two parts separated by a colon (`:`). Always send the complete value, exactly as it was shown in the Dashboard.
+  A API Key tem duas partes separadas por dois-pontos (`:`). Mande sempre o valor completo, exatamente como apareceu no Painel.
 </Note>
 
-## Authentication errors
-When the request cannot be authenticated, the API answers with the status `401` and a JSON body with an `error` field:
+## Erros de autenticação
+
+Quando o pedido não pode ser autenticado, a API responde com o status `401` e um corpo JSON com um campo `error`:
 
 ```json
 {
@@ -47,10 +49,10 @@ When the request cannot be authenticated, the API answers with the status `401` 
 }
 ```
 
-| `error` | Cause |
+| `error` | Causa |
 | --- | --- |
-| `Missing or malformed authorization header` | The `Authorization` header is missing or does not start with `Bearer `. |
-| `Missing developer token in authorization header` | The header has no token after `Bearer `. |
-| `Invalid developer token format` | The token does not have the two parts separated by a colon. |
-| `Developer token not found or invalid` | The account of the token does not exist or has no API Key. |
-| `Invalid developer token` | The token does not match the current API Key of the account (for example, a newer one was generated). |
+| `Missing or malformed authorization header` | O cabeçalho `Authorization` falta ou não começa com `Bearer `. |
+| `Missing developer token in authorization header` | O cabeçalho não tem token depois de `Bearer `. |
+| `Invalid developer token format` | O token não tem as duas partes separadas por dois-pontos. |
+| `Developer token not found or invalid` | A conta do token não existe ou não tem API Key. |
+| `Invalid developer token` | O token não bate com a API Key atual da conta (por exemplo, uma mais nova foi gerada). |

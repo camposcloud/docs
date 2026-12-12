@@ -1,62 +1,62 @@
 ---
-title: 'Troubleshooting'
-description: 'Find the cause of an application that is offline, a request that failed or a change that did not apply.'
+title: 'Solução de problemas'
+description: 'Ache a causa de uma aplicação offline, de um pedido que falhou ou de uma mudança que não valeu.'
 icon: 'wrench'
 ---
 
-Start with the symptom. Each answer links to the page with the details.
+Comece pelo sintoma. Cada resposta leva à página com os detalhes.
 
-## The application is offline
+## A aplicação está offline
 
 <Steps>
-  <Step title="Read its state">
-    Call [`GET /v1/apps/{appId}`](/api-reference/endpoint/v1/applications/appId) and look at `status`, `currentResourceMetrics.online`, `suspension` and `shutdownNotice`.
+  <Step title="Leia o estado dela">
+    Chame [`GET /v1/apps/{appId}`](/api-reference/endpoint/v1/applications/appId) e olhe `status`, `currentResourceMetrics.online`, `suspension` e `shutdownNotice`.
   </Step>
-  <Step title="Match what you found">
-    | You see | It means |
+  <Step title="Compare com o que achou">
+    | Você vê | Quer dizer |
     | --- | --- |
-    | `status: "suspended"` | The team turned it off. [Read the reason](/guides/why-an-application-stopped#suspended-by-the-team). |
-    | `shutdownNotice` | It sent too many requests to one address. [Fix it and start again](/guides/why-an-application-stopped#too-many-requests). |
-    | `status: "creating"` | Still being prepared. Wait. |
-    | `status: "error"` | Rebuilding the container failed. Read the logs. |
-    | `online: false` and none of the above | It was stopped, or your code ended. Check your plan and the logs. |
+    | `status: "suspended"` | A equipe desligou. [Leia o motivo](/guides/why-an-application-stopped#suspensa-pela-equipe). |
+    | `shutdownNotice` | Ela mandou requisições demais para um endereço. [Corrija e inicie de novo](/guides/why-an-application-stopped#requisições-demais). |
+    | `status: "creating"` | Ainda sendo preparada. Espere. |
+    | `status: "error"` | Falhou ao refazer o contêiner. Leia os logs. |
+    | `online: false` e nada acima | Ela foi parada, ou o seu código terminou. Confira o plano e os logs. |
   </Step>
-  <Step title="Check your plan">
-    When the plan ended, applications and databases are turned off. See [plan ended](/guides/why-an-application-stopped#plan-ended).
+  <Step title="Confira o seu plano">
+    Quando o plano acaba, aplicações e bancos são desligados. Veja [plano encerrado](/guides/why-an-application-stopped#plano-encerrado).
   </Step>
-  <Step title="Read the logs">
-    Follow [`GET /v1/apps/{appId}/logs`](/api-reference/endpoint/v1/applications/logs) and start the application again. The last lines before it stopped usually show the error of your code.
+  <Step title="Leia os logs">
+    Acompanhe [`GET /v1/apps/{appId}/logs`](/api-reference/endpoint/v1/applications/logs) e inicie a aplicação de novo. As últimas linhas antes de parar costumam mostrar o erro do seu código.
   </Step>
 </Steps>
 
-## A change did not apply
+## Uma mudança não valeu
 
-Most changes made with [`update`](/api-reference/endpoint/v1/applications/update) only apply on the next start or restart. Check `restartRequired` in the response: when it is `true`, call [`restart`](/api-reference/endpoint/v1/applications/restart). Databases work the same way for the memory.
+A maioria das mudanças feitas com [`update`](/api-reference/endpoint/v1/applications/update) só vale no próximo início ou reinício. Olhe `restartRequired` na resposta: quando é `true`, chame [`restart`](/api-reference/endpoint/v1/applications/restart). Nos bancos, a memória funciona do mesmo jeito.
 
-## The request failed
+## O pedido falhou
 
-Use the HTTP status, not the message, to decide what to do.
+Use o status HTTP, e não a mensagem, para decidir o que fazer.
 
-| Status | Common causes | What to do |
+| Status | Causas comuns | O que fazer |
 | --- | --- | --- |
-| `400` | A missing field, a field that is not documented, an invalid ID, or an action on an application that is not `active`. | Compare your body with the endpoint page. Applications `creating`, `suspended` or in `error` refuse actions. |
-| `401` | The API Key is missing, malformed or was replaced by a newer one. | See [authentication errors](/api-reference/authentication#authentication-errors). |
-| `403` | The owner has no active plan, the account is suspended, or you lack a team permission. | Check the plan and the [permission](/api-reference/introduction#teams-and-permissions) the endpoint lists. |
-| `404` | The resource does not exist, or you cannot access it. | Check the ID and that the application belongs to you or to your team. |
-| `429` | A [rate limit](/api-reference/api-limits) was exceeded. | Wait the seconds in `Retry-After`. |
-| `500` | Some predictable cases end here, such as starting an application that is already running. | See the notes on the endpoint page. |
-| `503` | No node is available to host a new application. | Try again in a few minutes. |
+| `400` | Um campo faltando, um campo que não está documentado, um ID inválido, ou uma ação numa aplicação que não está `active`. | Compare o seu corpo com a página do endpoint. Aplicações `creating`, `suspended` ou em `error` recusam ações. |
+| `401` | A API Key falta, está mal formada ou foi trocada por uma mais nova. | Veja [erros de autenticação](/api-reference/authentication#erros-de-autenticação). |
+| `403` | O dono não tem plano ativo, a conta está suspensa, ou falta uma permissão de time. | Confira o plano e a [permissão](/api-reference/introduction#times-e-permissões) que o endpoint pede. |
+| `404` | O recurso não existe, ou você não tem acesso a ele. | Confira o ID e se a aplicação é sua ou do seu time. |
+| `429` | Passou de um [limite de requisições](/api-reference/api-limits). | Espere os segundos do `Retry-After`. |
+| `500` | Alguns casos previsíveis terminam aqui, como iniciar uma aplicação que já está rodando. | Veja as notas na página do endpoint. |
+| `503` | Nenhum nó disponível para receber uma aplicação nova. | Tente de novo em alguns minutos. |
 
 <Tip>
-  Before starting an application, check `currentResourceMetrics.online`. Starting one that is already running returns `500`.
+  Antes de iniciar uma aplicação, confira `currentResourceMetrics.online`. Iniciar uma que já está rodando devolve `500`.
 </Tip>
 
-## The application cannot reach a service
+## A aplicação não alcança um serviço
 
-If it works for a while and then stops, you may be hitting the limit of requests to the same address. See [too many requests](/guides/why-an-application-stopped#too-many-requests).
+Se funciona por um tempo e depois para, você pode estar batendo no limite de requisições para o mesmo endereço. Veja [requisições demais](/guides/why-an-application-stopped#requisições-demais).
 
-To reach your database, use the `host` and `port` in `connection`, and the password you stored. See [databases](/guides/databases#connect-your-application).
+Para chegar ao seu banco, use o `host` e a `port` de `connection` e a senha que você guardou. Veja [bancos de dados](/guides/databases#conecte-sua-aplicação).
 
-## Still stuck
+## Ainda travado
 
-Ask on [Discord](https://discord.gg/qKE6mmX47K). Tell us the application name, what you called and the status you got, and never send your API Key or the password of a database.
+Pergunte no [Discord](https://discord.gg/qKE6mmX47K). Diga o nome da aplicação, o que você chamou e o status que recebeu, e nunca mande a sua API Key nem a senha de um banco.
