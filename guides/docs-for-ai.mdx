@@ -1,0 +1,56 @@
+---
+title: 'Docs for AI'
+description: 'Give the whole CamposCloud documentation to an AI assistant in plain text, so it writes code against the real API.'
+icon: 'sparkles'
+---
+
+If you build with the help of an AI assistant (ChatGPT, Claude, Cursor, Copilot and others), give it this documentation. It then answers about the CamposCloud API with the real endpoints, fields and errors, instead of guessing them.
+
+The files below are generated from these pages and change every time the documentation changes.
+
+## The files
+
+| File | What it has | When to use it |
+| --- | --- | --- |
+| [`/llms-full.txt`](https://docs.camposcloud.com/llms-full.txt) | Every guide and every API endpoint in one plain text file. | Most of the time. Paste it, or its link, into your assistant. |
+| [`/llms.txt`](https://docs.camposcloud.com/llms.txt) | An index of every page, with one line about each and a link to its text. | When the assistant can open links by itself and you want to save space. |
+| [`/api-reference/openapi.json`](https://docs.camposcloud.com/api-reference/openapi.json) | The OpenAPI description of the API. | For tools that generate a client or import an API, such as Postman. |
+
+Any page also opens as Markdown when you add `.md` to its address. For example, [`docs.camposcloud.com/quickstart.md`](https://docs.camposcloud.com/quickstart.md) is the [Quickstart](/quickstart) in plain text.
+
+## Use it in your assistant
+
+<Steps>
+  <Step title="Give it the documentation">
+    If your assistant can open links, send it the address `https://docs.camposcloud.com/llms-full.txt`. If it cannot, open the file, copy everything and paste it into the conversation, or attach it as a file.
+  </Step>
+  <Step title="Say what you want to build">
+    Ask for the code and name the language. For example:
+
+    ```text
+    Using the CamposCloud documentation above, write a Node.js script that
+    lists my applications and restarts the ones that are stopped.
+    Read the API Key from the CAMPOS_API_KEY environment variable.
+    ```
+  </Step>
+  <Step title="Check before you run it">
+    Read the code it wrote, mainly anything that deletes applications, files or databases. Test it with a copy or a test application first.
+  </Step>
+</Steps>
+
+<Warning>
+  Never paste your API Key into a conversation with an assistant. Keep it in an environment variable and ask for code that reads it from there.
+</Warning>
+
+## In code editors
+
+Editors with AI usually let you add documentation they read on their own:
+
+- **Cursor:** add `https://docs.camposcloud.com/llms-full.txt` as a doc in Cursor's settings, then mention it with `@Docs` in the chat.
+- **Other editors and agents:** put the link to `llms-full.txt` in the project instructions file (such as `AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`), so every conversation starts with it.
+
+Link to the file instead of saving a copy in your project: the link always has the current version of the API.
+
+## Let the assistant act on your account
+
+These files teach an assistant to **write code** for the API. If you want the assistant itself to create, restart or inspect your applications and databases while you talk to it, connect it with the [MCP server](/guides/mcp) instead.
