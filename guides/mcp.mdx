@@ -104,6 +104,20 @@ Start with “Which CamposCloud account is connected?” Then try a request like
 - “Create a PostgreSQL database called `store-db` with 512 MB of memory, user `store`, and database name `store`. Ask for the password before creating it.”
 - “Set `LOG_LEVEL` to `info` in `store-api` and list the variable names.”
 
+## Give the docs to an AI that writes code
+
+If your assistant writes code that calls the API (instead of using the MCP server), give it the documentation in a format made for language models:
+
+| File | What it has |
+| --- | --- |
+| [`/llms.txt`](https://docs.camposcloud.com/llms.txt) | An index of every page, with one line about each. Small enough to paste into a prompt. |
+| [`/llms-full.txt`](https://docs.camposcloud.com/llms-full.txt) | Every guide and every API endpoint in one text file. |
+| [`/api-reference/openapi.json`](https://docs.camposcloud.com/api-reference/openapi.json) | The OpenAPI description of the API, for tools that generate clients. |
+
+Any page also opens as Markdown when you add `.md` to its address, for example `https://docs.camposcloud.com/quickstart.md`.
+
+These files follow every change to the documentation, so a link is better than a copy saved in your project.
+
 ## Confirm irreversible actions
 
 Six actions require confirmation: delete an application and its files, delete selected files or folders, delete a database and its data, change a database password and invalidate the old one, remove a team member, and delete a team.
