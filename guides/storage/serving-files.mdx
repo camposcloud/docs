@@ -31,9 +31,16 @@ curl "https://storage.camposcloud.com/v1/objects/download?id=private/reports/202
 
 `expires` vai de 60 a 86.400 segundos (24 horas). O padrão é 1 hora.
 
-<Warning>
-  Qualquer pessoa com o link abre o arquivo até ele vencer. Para interromper antes, apague, renomeie ou mova o arquivo: todos os links dele param na hora.
-</Warning>
+A resposta traz o `link`, que serve para revogar.
+
+### Revogar um link
+
+Um link abre para qualquer pessoa até vencer. Para cortar antes:
+
+- **Painel:** em **Criar link temporário**, a lista mostra os links que ainda valem, com **Revogar** em cada um e **Revogar todos**.
+- **API:** [`DELETE /v1/links/{link}`](/api-reference/endpoint/v1/storage/revokeLink) revoga um, e [`DELETE /v1/links?id=`](/api-reference/endpoint/v1/storage/revokeLinks) revoga todos os de um arquivo. [`GET /v1/links`](/api-reference/endpoint/v1/storage/listLinks) lista os que valem.
+
+O link revogado para de abrir na hora. Ele também para quando o arquivo é trocado, movido, renomeado ou apagado: um link só abre a versão do arquivo de quando foi criado.
 
 ## Cache
 

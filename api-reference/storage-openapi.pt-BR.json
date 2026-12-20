@@ -763,6 +763,16 @@
             }
           },
           {
+            "name": "listed",
+            "in": "query",
+            "required": false,
+            "description": "Com `false`, o link não aparece em `GET /v1/links`. Bom para prévias.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
             "$ref": "#/components/parameters/team"
           }
         ],
@@ -776,6 +786,13 @@
                   "properties": {
                     "url": {
                       "type": "string"
+                    },
+                    "link": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "O id do link, para revogar. `null` no endereço público."
                     },
                     "expires_at": {
                       "type": [
@@ -801,6 +818,7 @@
                 },
                 "example": {
                   "url": "https://camposfiles.cloud/d/eyJhIjoi...",
+                  "link": "3f9a1c0b7e2d4a6b8c0d1e2f",
                   "expires_at": "2026-12-20T19:00:00.000Z",
                   "visibility": "private",
                   "size": 48213,
@@ -828,6 +846,239 @@
                 "example": {
                   "error": "File not found.",
                   "code": "OBJECT_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/links": {
+      "get": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Lista os links temporários que ainda valem.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "description": "Só os links deste arquivo. Sem este campo, vêm os de todo o espaço.",
+            "schema": {
+              "type": "string",
+              "example": "private/reports/2026.pdf"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Quantos links.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Os links, os mais novos primeiro. `url` é o mesmo endereço entregue quando o link foi criado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "link": {
+                            "type": "string",
+                            "description": "O que você manda para revogar."
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "disposition": {
+                            "type": "string",
+                            "enum": [
+                              "inline",
+                              "attachment"
+                            ]
+                          },
+                          "expires_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "links": [
+                    {
+                      "link": "3f9a1c0b7e2d4a6b8c0d1e2f",
+                      "id": "private/reports/2026.pdf",
+                      "url": "https://camposfiles.cloud/d/eyJhIjoi...",
+                      "disposition": "inline",
+                      "expires_at": "2026-12-20T19:00:00.000Z",
+                      "created_at": "2026-12-20T18:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Revoga todos os links temporários de um arquivo.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "O id do arquivo: a visibilidade e o caminho.",
+            "schema": {
+              "type": "string",
+              "example": "private/reports/2026.pdf"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quantos foram revogados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revoked": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "example": {
+                  "revoked": 3
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta o `id`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Send the id of a file, or revoke one link at /v1/links/<link>.",
+                  "code": "INVALID_OBJECT"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/links/{link}": {
+      "delete": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Revoga um link temporário. Ele para de abrir na hora.",
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "description": "O `link` devolvido ao criar ou listar.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revogado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revoked": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "example": {
+                  "revoked": 1
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "O link não existe, já venceu ou já foi revogado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Link not found, expired or already revoked.",
+                  "code": "LINK_NOT_FOUND"
                 }
               }
             }
