@@ -1,13 +1,13 @@
 ---
 title: '/v1/apps'
-description: 'This endpoint retrieves a paginated list of applications.'
-openapi: 'GET /v1/apps'
+description: 'Este endpoint devolve uma lista paginada de aplicações.'
+openapi: 'api-reference/openapi.pt-BR.json GET /v1/apps'
 ---
 
 <Note>
-  The list is paginated and returns **10 applications per page by default**. Use `page` and `limit`, and keep requesting pages while `pagination.hasNextPage` is `true`.
+  A lista é paginada e devolve **10 aplicações por página por padrão**. Use `page` e `limit` e continue pedindo páginas enquanto `pagination.hasNextPage` for `true`.
 </Note>
 
 <Note>
-  Without the `team` parameter only your personal applications are returned. Applications that belong to a team are only returned when you pass the ID of that team in `team`.
+  Sem o parâmetro `team`, só as suas aplicações pessoais são devolvidas. Aplicações de um time só aparecem quando você passa o ID desse time em `team`.
 </Note>

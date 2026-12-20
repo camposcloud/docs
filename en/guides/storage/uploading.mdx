@@ -1,0 +1,85 @@
+---
+title: 'Upload files'
+description: 'Accepted names, files that already exist, and uploads in parts for large ones.'
+icon: 'cloud-arrow-up'
+---
+
+There are two ways to upload through the API:
+
+| Size | How |
+| --- | --- |
+| Up to 100 MB | A single request, with [`PUT /v1/objects`](/en/api-reference/endpoint/v1/storage/putObject) |
+| Above 100 MB, or an unstable connection | [In parts](#large-files-in-parts), which can be resumed |
+
+## Names
+
+- The path has at most 900 bytes. Accents, spaces and emojis are accepted.
+- It cannot start or end with `/`, have `//`, use `.` or `..` as a folder, or have a backslash.
+- The file's type comes from its **extension**. A file without a known extension is always downloaded, not opened in the browser.
+- Programs and installers (`.exe`, `.msi`, `.bat`, `.apk`, `.jar`, `.dmg` and the like) are refused.
+
+For a public file nobody should guess, send `random_suffix=true`: `cat.png` becomes something like `cat-k3v9x2mq4r7t.png`.
+
+## When the file already exists
+
+By default, the upload **replaces** the file. To refuse instead, send `overwrite=false`: the answer is `409` with `OBJECT_ALREADY_EXISTS`.
+
+<Warning>
+  There are no previous versions: a replaced or deleted file does not come back.
+</Warning>
+
+## Check the content
+
+Send `checksum_sha256` with the file's SHA-256 in hexadecimal. If what arrived is different, the answer is `400` with `CHECKSUM_MISMATCH` and nothing is stored.
+
+## Large files, in parts
+
+1. [Open the upload](/en/api-reference/endpoint/v1/storage/openUpload) with the file's path.
+2. [Send each part](/en/api-reference/endpoint/v1/storage/uploadPart), numbered from 1. All of the **same size**, from 5 to 32 MiB. Only the last one can be smaller.
+3. [Finish it](/en/api-reference/endpoint/v1/storage/completeUpload). The file only shows up after that.
+
+```js Node.js
+import { open } from "node:fs/promises";
+
+const API = "https://storage.camposcloud.com/v1";
+const PART = 16 * 1024 * 1024;
+
+async function call(method, route, body, headers = {}) {
+  const response = await fetch(API + route, {
+    method,
+    headers: { Authorization: `Bearer ${process.env.CAMPOSCLOUD_TOKEN}`, ...headers },
+    body,
+  });
+  const answer = await response.json();
+  if (!response.ok) throw new Error(`${answer.code}: ${answer.error}`);
+  return answer;
+}
+
+export async function uploadLarge(localFile, path) {
+  const { upload } = await call("POST", "/uploads", JSON.stringify({ path }));
+  const file = await open(localFile);
+  try {
+    const { size } = await file.stat();
+    for (let part = 1, at = 0; at < size; part++, at += PART) {
+      const chunk = Buffer.alloc(Math.min(PART, size - at));
+      await file.read(chunk, 0, chunk.length, at);
+      await call("PUT", `/uploads/${upload}/parts/${part}`, chunk);
+    }
+    return await call("POST", `/uploads/${upload}/complete`);
+  } catch (error) {
+    await call("DELETE", `/uploads/${upload}`).catch(() => {});
+    throw error;
+  } finally {
+    await file.close();
+  }
+}
+
+const stored = await uploadLarge("backup.zip", "backups/backup.zip");
+console.log(stored.id, stored.size);
+```
+
+**To resume** an upload that stopped, see the [parts received](/en/api-reference/endpoint/v1/storage/uploadStatus) and send only the missing ones.
+
+- Each file has up to 2,048 parts, and the account can have up to 32 open uploads.
+- The parts count towards the quota while the upload is open.
+- An upload left idle for 24 hours is canceled and its parts are deleted.

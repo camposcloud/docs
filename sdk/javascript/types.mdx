@@ -1,15 +1,15 @@
 ---
-title: 'Types'
-description: 'The TypeScript types exported by the CamposCloud JavaScript SDK.'
+title: 'Tipos'
+description: 'Os tipos TypeScript exportados pelo SDK JavaScript da CamposCloud.'
 icon: 'brackets-curly'
 ---
 
 
-Import these types from `@camposcloud/sdk`. The SDK passes API response data through without runtime schema validation. See the [API reference](/api-reference/introduction) for the wire contract.
+Importe estes tipos de `@camposcloud/sdk`. O SDK repassa os dados de resposta da API sem validar o formato em tempo de execução. Veja a [referência da API](/api-reference/introduction) para o contrato real.
 
 ## ApplicationResponseData
 
-The SDK declares `teamId` as a string or `null`. Detail and mutation responses for team applications can contain a populated team. Creation can omit `currentResourceMetrics`. Ports and subdomain may also be absent. API responses can include fields beyond the type, such as `environmentVariables`, and a failed rebuild can result in `status: "error"`.
+O SDK declara `teamId` como texto ou `null`. As respostas de detalhe e de mudança de aplicações de time podem trazer o time completo. A criação pode omitir `currentResourceMetrics`. As portas e o subdomínio também podem estar ausentes. As respostas da API podem incluir campos além do tipo, como `environmentVariables`, e uma recriação que falhou pode resultar em `status: "error"`.
 
 ```typescript
 export interface ApplicationResponseData {
@@ -40,18 +40,18 @@ export interface ApplicationResponseData {
     internalPort: number | null;
     externalPort: number | null;
     assignedSubdomain: string | null;
-    /** The custom domain routed to the application, if any. */
+    /** O domínio próprio roteado para a aplicação, se houver. */
     assignedCustomDomain?: string | null;
-    /** A custom domain waiting for its ownership proof: publish the TXT record below, then call `verifyCustomDomain`. */
+    /** Um domínio próprio esperando a prova de posse: publique o registro TXT abaixo e chame `verifyCustomDomain`. */
     customDomainPending?: string;
-    /** Name of the TXT record that proves you own `customDomainPending`. */
+    /** Nome do registro TXT que prova que você é dono de `customDomainPending`. */
     customDomainTxtName?: string;
-    /** Value of that TXT record. */
+    /** Valor desse registro TXT. */
     customDomainTxtValue?: string;
-    /** The main file, relative to the application root. */
+    /** O arquivo principal, relativo à raiz da aplicação. */
     mainFile?: string;
     startupCommand: string;
-    /** Runs after the dependencies are installed and before `startupCommand`, if any. */
+    /** Roda depois que as dependências são instaladas e antes de `startupCommand`, se houver. */
     buildCommand?: string | null;
     installDependenciesCmd: string | null;
     runtimeEnvironment: string;
@@ -66,26 +66,26 @@ export interface ApplicationResponseData {
 
 ## CreateApplicationDataParams
 
-The SDK sends `teamId` as `team`. Supply `mainFile` or `startupCommand`. See [createApplication](/sdk/javascript/client#createapplication) for ZIP, GitHub and web exposure requirements.
+O SDK envia `teamId` como `team`. Informe `mainFile` ou `startupCommand`. Veja [createApplication](/sdk/javascript/client#createapplication) para os requisitos de ZIP, GitHub e exposição na web.
 
 ```typescript
 export interface CreateApplicationDataParams {
-    /** Required when creating from a ZIP. */
+    /** Obrigatório ao criar a partir de um ZIP. */
     file?: Buffer;
     appName: string;
-    /** Required when startupCommand is omitted. */
+    /** Obrigatório quando startupCommand é omitido. */
     mainFile?: string;
     memoryMB: number;
     runtimeEnvironment: "nodejs" | "bun" | "python";
     exposedViaWeb?: boolean;
-    /** Internal port (1–65535). Required when exposedViaWeb is true. */
+    /** Porta interna (1–65535). Obrigatória quando exposedViaWeb é true. */
     port?: number;
-    /** Required when exposedViaWeb is true. */
+    /** Obrigatório quando exposedViaWeb é true. */
     assignedSubdomain?: string;
-    /** Version ID from getRuntimes. */
+    /** ID da versão vindo de getRuntimes. */
     runtimeVersion?: string;
     deployStrategy?: "recreate" | "zero-downtime";
-    /** All five GitHub fields are required when creating from a repository. */
+    /** Os cinco campos do GitHub são obrigatórios ao criar a partir de um repositório. */
     installationId?: string;
     repositoryOwner?: string;
     repositoryName?: string;
@@ -93,7 +93,7 @@ export interface CreateApplicationDataParams {
     branch?: string;
     autoRestartEnabled?: boolean;
     startupCommand?: string;
-    /** Runs after the dependencies are installed and before the start command (for example `npm run build`). */
+    /** Roda depois que as dependências são instaladas e antes do comando de início (por exemplo `npm run build`). */
     buildCommand?: string;
     teamId?: string;
     environmentVariables?: { key: string; value: string }[];
@@ -102,7 +102,7 @@ export interface CreateApplicationDataParams {
 
 ## UpdateApplicationDataParams
 
-Only `appId` is required by the SDK. See [updateApplication](/sdk/javascript/client#updateapplication).
+O SDK só exige `appId`. Veja [updateApplication](/sdk/javascript/client#updateapplication).
 
 ```typescript
 export interface UpdateApplicationDataParams {
@@ -110,24 +110,24 @@ export interface UpdateApplicationDataParams {
     appName?: string;
     memoryMB?: number;
     startupCommand?: string;
-    /** Runs after the dependencies are installed and before the start command. An empty string removes it. */
+    /** Roda depois que as dependências são instaladas e antes do comando de início. Um texto vazio o remove. */
     buildCommand?: string;
-    /** The main file, relative to the application root. A default start command follows it; one you wrote stays. */
+    /** O arquivo principal, relativo à raiz da aplicação. Um comando de início padrão o acompanha; um que você escreveu continua. */
     mainFile?: string;
     /**
-     * A custom domain (the application must be exposed via web and the domain must use Cloudflare). It is not routed
-     * until you publish the TXT record the application returns and call `verifyCustomDomain`. An empty string removes it.
+     * Um domínio próprio (a aplicação precisa estar exposta na web e o domínio precisa usar a Cloudflare). Ele não é roteado
+     * até você publicar o registro TXT que a aplicação devolve e chamar `verifyCustomDomain`. Um texto vazio o remove.
      */
     assignedCustomDomain?: string;
     runtimeEnvironment?: "nodejs" | "bun" | "python";
-    /** Version ID from getRuntimes. */
+    /** ID da versão vindo de getRuntimes. */
     runtimeVersion?: string;
-    /** Internal port (1–65535). */
+    /** Porta interna (1–65535). */
     port?: number;
     assignedSubdomain?: string;
     exposedViaWeb?: boolean;
     autoRestartEnabled?: boolean;
-    /** @deprecated The update endpoint does not accept teamId. Set the team at creation. */
+    /** @deprecated O endpoint de atualização não aceita teamId. Defina o time na criação. */
     teamId?: string;
     environmentVariables?: { key: string; value: string }[];
 }
@@ -135,7 +135,7 @@ export interface UpdateApplicationDataParams {
 
 ## ListApplicationsParams
 
-Optional filters, pagination and view for [getApplications](/sdk/javascript/client#getapplications).
+Filtros, paginação e visão opcionais de [getApplications](/sdk/javascript/client#getapplications).
 
 ```typescript
 export interface ListApplicationsParams<View extends "full" | "summary" | undefined = "full" | "summary" | undefined> {
@@ -149,7 +149,7 @@ export interface ListApplicationsParams<View extends "full" | "summary" | undefi
 
 ## ApplicationListResponse
 
-The response keeps the same pagination fields in both views. With `view: "summary"`, each application includes `_id` and `name` and can omit other fields. The API returns `totalUsedRAM` as a number in MB.
+A resposta mantém os mesmos campos de paginação nas duas visões. Com `view: "summary"`, cada aplicação inclui `_id` e `name` e pode omitir os outros campos. A API devolve `totalUsedRAM` como número, em MB.
 
 ```typescript
 export type ApplicationSummary = Pick<ApplicationResponseData, "_id" | "name">
@@ -171,7 +171,7 @@ export interface ApplicationListResponse<View extends ListApplicationsParams["vi
 
 ## Runtime
 
-Returned by `getRuntimes`. Use a version?s `id` as `runtimeVersion` when creating or updating an application.
+Devolvido por `getRuntimes`. Use o `id` de uma versão como `runtimeVersion` ao criar ou atualizar uma aplicação.
 
 ```typescript
 export interface Runtime {
@@ -210,7 +210,7 @@ export interface MetricSeries {
 
 ## GithubDeploy
 
-An item in `ApplicationResponseData.githubDeploys`. Use its `_id` to fetch the deploy log.
+Um item de `ApplicationResponseData.githubDeploys`. Use o `_id` dele para buscar o log do deploy.
 
 ```typescript
 export interface GithubDeploy {
@@ -241,7 +241,7 @@ export interface DeployLog {
 
 ## ApplicationFileEntry
 
-Directory sizes can be `null`.
+O tamanho de diretórios pode ser `null`.
 
 ```typescript
 export interface ApplicationFileEntry {
@@ -257,7 +257,7 @@ export interface ApplicationFileEntry {
 
 ## ApplicationFilesResponse
 
-Narrow on `isDirectory` to read directory entries or UTF-8 text.
+Filtre por `isDirectory` para ler as entradas de um diretório ou o texto UTF-8.
 
 ```typescript
 export type ApplicationFilesResponse =
@@ -297,7 +297,7 @@ export type DatabaseType = "mysql" | "postgresql" | "mongodb" | "redis";
 
 ## DatabaseResponseData
 
-The connection object contains public connection fields. Keep the password supplied at creation or rotation.
+O objeto de conexão traz os campos públicos da conexão. Guarde a senha informada na criação ou na troca.
 
 ```typescript
 export interface DatabaseResponseData {
@@ -411,7 +411,7 @@ export interface DatabaseMetricPoint extends MetricPoint {
 
 ## DatabaseMetricSeries
 
-The point type adds engine metrics to the common time series.
+O tipo do ponto acrescenta as métricas do banco à série de tempo comum.
 
 ```typescript
 export interface DatabaseMetricSeries extends MetricSeries {
@@ -421,7 +421,7 @@ export interface DatabaseMetricSeries extends MetricSeries {
 
 ## DatabaseInsightsResponse
 
-The server can return `insights: null` before the first sample.
+O servidor pode devolver `insights: null` antes da primeira amostra.
 
 ```typescript
 export interface DatabaseInsightsResponse {
@@ -441,7 +441,7 @@ export interface DatabaseInsightsResponse {
 
 ## TeamResponseData
 
-The list includes `applicationsCount` and can include `databaseInstancesCount`. The team detail omits the counts and can return additional owner and invite fields.
+A listagem inclui `applicationsCount` e pode incluir `databaseInstancesCount`. O detalhe do time omite as contagens e pode trazer campos a mais do dono e dos convites.
 
 ```typescript
 export interface TeamResponseData {
@@ -459,16 +459,16 @@ export interface TeamResponseData {
             email: string;
         };
         permissions: TeamPermissions;
-        /** The role the member follows, if any. */
+        /** O cargo que o membro segue, se houver. */
         roleId?: string | null;
     }[];
     invites: {
         email: string;
         permissions: TeamPermissions;
-        /** The role the person receives when accepting, if any. */
+        /** O cargo que a pessoa recebe ao aceitar, se houver. */
         roleId?: string | null;
     }[];
-    /** The roles of the team. */
+    /** Os cargos do time. */
     roles?: TeamRole[];
     createdAt: string;
     updatedAt: string;
@@ -478,7 +478,7 @@ export interface TeamResponseData {
 
 ## TeamPermissions
 
-The owner has all permissions. `TEAM_PERMISSION_KEYS` lists all 19 recognized keys.
+O dono tem todas as permissões. `TEAM_PERMISSION_KEYS` lista as 19 chaves reconhecidas.
 
 ```typescript
 export interface TeamPermissions {
@@ -494,19 +494,19 @@ export interface TeamPermissions {
     canDeleteDatabase: boolean;
     canUpdateDatabaseSettings: boolean;
     canChangeStatusDatabase: boolean;
-    /** Read the console (logs) of the team's applications. */
+    /** Ler o console (logs) das aplicações do time. */
     canSeeApplicationLogs: boolean;
-    /** See the environment variables of the team's applications. */
+    /** Ver as variáveis de ambiente das aplicações do time. */
     canSeeApplicationEnv: boolean;
-    /** Change the environment variables of the team's applications. */
+    /** Mudar as variáveis de ambiente das aplicações do time. */
     canEditApplicationEnv: boolean;
-    /** Change the subdomain and the custom domain of the team's applications. */
+    /** Mudar o subdomínio e o domínio próprio das aplicações do time. */
     canManageApplicationDomains: boolean;
-    /** Deploy the team's applications (GitHub deploys). */
+    /** Fazer o deploy das aplicações do time (deploys do GitHub). */
     canDeployApplication: boolean;
-    /** See the credentials of the team's databases. */
+    /** Ver as credenciais dos bancos do time. */
     canSeeDatabaseCredentials: boolean;
-    /** Invite and remove members and change their permissions, like the owner. */
+    /** Convidar e remover membros e mudar as permissões deles, como o dono. */
     canManageMembers: boolean;
 }
 
@@ -524,7 +524,7 @@ export interface TeamRole {
 
 ## TEAM_PERMISSION_KEYS
 
-The exported array lists the permission keys in panel order.
+O array exportado lista as chaves de permissão na ordem do painel.
 
 ```typescript
 export const TEAM_PERMISSION_KEYS: (keyof TeamPermissions)[] = [
@@ -553,7 +553,7 @@ export const TEAM_PERMISSION_KEYS: (keyof TeamPermissions)[] = [
 
 ## TeamMutationResponse
 
-Returned by create and update. Owner and member user references are IDs.
+Devolvido ao criar e ao atualizar. As referências a usuários, do dono e dos membros, são IDs.
 
 ```typescript
 export interface TeamMutationResponse {
@@ -590,7 +590,7 @@ export interface InviteTeamMemberParams {
 
 ## UserData
 
-The SDK declares `activeSessions` as a one-element tuple, but the API can return any number of sessions. In the API, `planReference.enabled` is boolean and subscription status can be `active`, `pending_cleanup` or `grace_period`.
+O SDK declara `activeSessions` como uma tupla de um elemento, mas a API pode devolver qualquer número de sessões. Na API, `planReference.enabled` é booleano e o status da assinatura pode ser `active`, `pending_cleanup` ou `grace_period`.
 
 ```typescript
 export interface UserData {
@@ -635,11 +635,11 @@ export interface UserData {
 
 ## LogStreamOptions
 
-Used by the application and database console. The server defaults to 100 recent lines.
+Usado pelo console das aplicações e dos bancos. O padrão do servidor é 100 linhas recentes.
 
 ```typescript
 export interface LogStreamOptions {
-    /** Number of recent lines before live events (0–500, default 100). */
+    /** Número de linhas recentes antes dos eventos ao vivo (0–500, padrão 100). */
     tail?: number;
     signal?: AbortSignal;
 }
@@ -648,7 +648,7 @@ export interface LogStreamOptions {
 
 ## MessageResponse
 
-ZIP uploads resolve to the same shape, `Promise<{ message: string }>`. Failed uploads reject the promise.
+Os envios de ZIP resolvem com o mesmo formato, `Promise<{ message: string }>`. Os envios que falham rejeitam a promise.
 
 ```typescript
 export interface MessageResponse {
@@ -658,12 +658,12 @@ export interface MessageResponse {
 
 ## CamposCloudApiErrorBody
 
-The normalized HTTP error body used by [getApiError](/sdk/javascript/errors-and-pitfalls#the-error-code).
+O corpo de erro HTTP normalizado, usado por [getApiError](/sdk/javascript/errors-and-pitfalls#o-código-do-erro).
 
 ```typescript
 export interface CamposCloudApiErrorBody {
     error: string;
-    /** For example "PLAN_MEMORY_LIMIT", "APPLICATION_NOT_FOUND", "MAIN_FILE_INVALID", "CUSTOM_DOMAIN_TXT_NOT_FOUND". */
+    /** Por exemplo "PLAN_MEMORY_LIMIT", "APPLICATION_NOT_FOUND", "MAIN_FILE_INVALID", "CUSTOM_DOMAIN_TXT_NOT_FOUND". */
     code?: string;
     [detail: string]: unknown;
 }

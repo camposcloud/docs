@@ -1,29 +1,29 @@
 ---
 title: '/v1/apps/{appId}/logs'
-description: 'This endpoint streams the console of an application in real time, read-only.'
-openapi: 'GET /v1/apps/{appId}/logs'
+description: 'Este endpoint transmite o console de uma aplicação em tempo real, só para leitura.'
+openapi: 'api-reference/openapi.pt-BR.json GET /v1/apps/{appId}/logs'
 ---
 
 <Warning>
-  At most 5 streams can be open at the same time per account, and at most 20 new connections can be opened per minute. Close the streams you no longer need.
+  No máximo 5 streams podem ficar abertos ao mesmo tempo por conta, e no máximo 20 conexões novas podem ser abertas por minuto. Feche os streams de que você não precisa mais.
 </Warning>
 
 <Note>
-  This endpoint is read-only: it only sends the output of the application. There is no way to send input or commands to the application through it.
+  Este endpoint é só para leitura: ele apenas manda a saída da aplicação. Não há como mandar entrada ou comandos para a aplicação por ele.
 </Note>
 
-## How the stream behaves
+## Como o stream se comporta
 
-1. When the stream opens you receive `ready`, then `clear` and the last `tail` lines (100 by default).
-2. After that, every new line arrives as a `log` event as soon as the application writes it.
-3. When the application stops or starts you receive `status` with `die` or `start`. After a start you receive `clear` and the first lines of the new run.
-4. The server closes every stream after 30 minutes with `end` and `reason: "timeout"`, and also when it loses the connection to the server that runs the application (`worker-lost`) or when your client reads too slowly (`slow-client`). Reconnect when that happens; the permissions are checked again on every connection.
+1. Quando o stream abre, você recebe `ready`, depois `clear` e as últimas `tail` linhas (100 por padrão).
+2. Depois disso, cada linha nova chega como um evento `log` assim que a aplicação a escreve.
+3. Quando a aplicação para ou inicia, você recebe `status` com `die` ou `start`. Depois de um início, você recebe `clear` e as primeiras linhas da nova execução.
+4. O servidor fecha todo stream depois de 30 minutos com `end` e `reason: "timeout"`, e também quando perde a conexão com o servidor que roda a aplicação (`worker-lost`) ou quando o seu cliente lê devagar demais (`slow-client`). Reconecte quando isso acontecer; as permissões são conferidas de novo a cada conexão.
 
 <Tip>
-  Always handle `clear` by discarding what you have shown. That is how you avoid showing the same lines twice after a reconnection.
+  Sempre trate `clear` descartando o que você já mostrou. Assim você evita mostrar as mesmas linhas duas vezes depois de reconectar.
 </Tip>
 
-## Examples
+## Exemplos
 
 <CodeGroup>
 
@@ -52,7 +52,7 @@ for await (const chunk of response.body) {
       if (line.startsWith("event:")) event = line.slice(6).trim();
       else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
     }
-    if (data.length === 0) continue; // comments such as ": ping"
+    if (data.length === 0) continue; // comentários como ": ping"
     if (event === "clear") console.clear();
     else if (event === "log") console.log(data.join("\n"));
     else if (event === "end") console.log("stream ended:", JSON.parse(data.join("\n")).reason);
@@ -88,5 +88,5 @@ with requests.get(url, headers=headers, params={"tail": 50}, stream=True, timeou
 </CodeGroup>
 
 <Note>
-  The browser `EventSource` API cannot send the `Authorization` header, so call this endpoint from your server or with `fetch`, never from a public web page: that would expose your API token.
+  A API `EventSource` do navegador não consegue mandar o header `Authorization`. Por isso, chame este endpoint a partir do seu servidor ou com `fetch`, nunca de uma página pública: isso exporia o seu token da API.
 </Note>

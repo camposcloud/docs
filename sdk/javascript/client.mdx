@@ -1,10 +1,10 @@
 ---
-title: 'Client'
-description: 'Reference of the CamposCloudSDK class: every method, its parameters and what it returns.'
+title: 'Cliente'
+description: 'Referência da classe CamposCloudSDK: cada método, seus parâmetros e o que ele devolve.'
 icon: 'plug'
 ---
 
-`CamposCloudSDK` is the entry point of the SDK. Each method makes one asynchronous request after local validation. The default API base is `https://api.camposcloud.com/v1/`.
+`CamposCloudSDK` é o ponto de entrada do SDK. Cada método faz uma requisição assíncrona depois de uma validação local. A base padrão da API é `https://api.camposcloud.com/v1/`.
 
 ```typescript
 import CamposCloudSDK from "@camposcloud/sdk";
@@ -19,20 +19,20 @@ new CamposCloudSDK({ apiToken, baseUrl }: { apiToken: string; baseUrl?: string }
 ```
 
 <ParamField path="apiToken" type="string" required>
-  Your CamposCloud API Key. See [Authentication](/api-reference/authentication).
+  Sua API Key da CamposCloud. Veja [Autenticação](/api-reference/authentication).
 </ParamField>
 
 <ParamField path="baseUrl" type="string">
-  Server origin for an alternate control instance. Omit the `/v1` suffix. The SDK strips trailing slashes and appends `/v1/`. Defaults to `https://api.camposcloud.com`.
+  Origem do servidor, para uma instância alternativa do control. Não coloque o sufixo `/v1`. O SDK remove as barras no final e acrescenta `/v1/`. O padrão é `https://api.camposcloud.com`.
 </ParamField>
 
-Throws `Error("API Token is required to initialize CamposCloudSDK.")` when `apiToken` is empty. No request timeout is configured.
+Lança `Error("API Token is required to initialize CamposCloudSDK.")` quando `apiToken` está vazio. Nenhum tempo limite de requisição é configurado.
 
 <Note>
-  Methods validate some of their arguments before sending the request and throw a plain `Error` when they are invalid. Errors returned by the API are thrown as Axios errors. See [Errors and pitfalls](/sdk/javascript/errors-and-pitfalls).
+  Os métodos validam alguns argumentos antes de mandar a requisição e lançam um `Error` simples quando eles são inválidos. Os erros devolvidos pela API são lançados como erros do Axios. Veja [Erros e armadilhas](/sdk/javascript/errors-and-pitfalls).
 </Note>
 
-## Account
+## Conta
 
 ### getMe
 
@@ -40,7 +40,7 @@ Throws `Error("API Token is required to initialize CamposCloudSDK.")` when `apiT
 getMe(): Promise<UserData>
 ```
 
-Returns the account that owns the API token (`GET /v1/users/@me`). The SDK unwraps the `user` object of the API response.
+Devolve a conta dona do token da API (`GET /v1/users/@me`). O SDK extrai o objeto `user` da resposta da API.
 
 ```typescript
 const me = await api.getMe();
@@ -48,11 +48,11 @@ console.log(me.name, me.email);
 console.log(me.currentSubscription?.planReference.name);
 ```
 
-**Returns:** [`UserData`](/sdk/javascript/types#userdata)
+**Devolve:** [`UserData`](/sdk/javascript/types#userdata)
 
-## Applications
+## Aplicações
 
-The legacy application methods require an ID that is a non-empty string. Methods that take no arguments have no local parameter validation.
+Os métodos antigos de aplicação exigem um ID que seja um texto não vazio. Os métodos sem argumentos não têm validação local de parâmetros.
 
 ### getApplications
 
@@ -62,15 +62,15 @@ getApplications<View extends ListApplicationsParams["view"] = undefined>(
 ): Promise<ApplicationListResponse<View>>
 ```
 
-Lists applications through `GET /v1/apps`. With no options, it returns the first 10 personal applications in the full view.
+Lista as aplicações por `GET /v1/apps`. Sem opções, devolve as 10 primeiras aplicações pessoais na visão completa.
 
-| Option | Behaviour |
+| Opção | Comportamento |
 | --- | --- |
-| `page` | Page number, starting at 1. Default: 1. |
-| `limit` | Number of applications per page, at least 1. Default: 10. |
-| `team` | Team ID. Omit it to list personal applications. |
-| `name` | Case-insensitive name filter, up to 100 characters. The API evaluates it as a regular expression. |
-| `view` | `"full"` (default) returns full application records. `"summary"` returns `ApplicationSummary` items with `_id`, `name` and a subset of fields. |
+| `page` | Número da página, começando em 1. Padrão: 1. |
+| `limit` | Número de aplicações por página, no mínimo 1. Padrão: 10. |
+| `team` | ID do time. Omita para listar as aplicações pessoais. |
+| `name` | Filtro de nome sem diferenciar maiúsculas de minúsculas, com até 100 caracteres. A API o avalia como uma expressão regular. |
+| `view` | `"full"` (padrão) devolve os registros completos das aplicações. `"summary"` devolve itens `ApplicationSummary` com `_id`, `name` e alguns outros campos. |
 
 ```typescript
 const { applications, pagination } = await api.getApplications({
@@ -82,7 +82,7 @@ const { applications, pagination } = await api.getApplications({
 console.log(applications.map((app) => app.name), pagination.hasNextPage);
 ```
 
-See [`ApplicationListResponse`](/sdk/javascript/types#applicationlistresponse) for the response structure. The SDK types `totalUsedRAM` as a string. The API returns it as a number in MB.
+Veja [`ApplicationListResponse`](/sdk/javascript/types#applicationlistresponse) para a estrutura da resposta. O SDK tipa `totalUsedRAM` como texto. A API o devolve como número, em MB.
 
 ### getApplication
 
@@ -90,10 +90,10 @@ See [`ApplicationListResponse`](/sdk/javascript/types#applicationlistresponse) f
 getApplication({ appId }: { appId: string }): Promise<Application>
 ```
 
-Fetches one application (`GET /v1/apps/{appId}`) and wraps it in an [`Application`](/sdk/javascript/application) instance.
+Busca uma aplicação (`GET /v1/apps/{appId}`) e a envolve numa instância de [`Application`](/sdk/javascript/application).
 
 <ParamField path="appId" type="string" required>
-  ID of the application.
+  ID da aplicação.
 </ParamField>
 
 ```typescript
@@ -103,9 +103,9 @@ console.log(app.data.name, app.data.status);
 await app.restart();
 ```
 
-**Returns:** [`Application`](/sdk/javascript/application). The raw API response is in `app.data`.
+**Devolve:** [`Application`](/sdk/javascript/application). A resposta bruta da API fica em `app.data`.
 
-**Throws:** `Error("Application ID (appId) must be a valid string.")` when `appId` is empty or not a string.
+**Lança:** `Error("Application ID (appId) must be a valid string.")` quando `appId` está vazio ou não é um texto.
 
 ### createApplication
 
@@ -113,88 +113,88 @@ await app.restart();
 createApplication(data: CreateApplicationDataParams): Promise<Application>
 ```
 
-Creates an application from a ZIP archive or a GitHub repository (`POST /v1/apps/create`) and returns it as an [`Application`](/sdk/javascript/application) instance.
+Cria uma aplicação a partir de um arquivo ZIP ou de um repositório do GitHub (`POST /v1/apps/create`) e a devolve como uma instância de [`Application`](/sdk/javascript/application).
 
 <ParamField path="file" type="Buffer">
-  The application source as a ZIP archive. Required for ZIP deployments. Omit it when creating from GitHub.
+  O código da aplicação em um arquivo ZIP. Obrigatório para deploys por ZIP. Omita ao criar pelo GitHub.
 </ParamField>
 
 <ParamField path="appName" type="string" required>
-  Name of the application (the API requires at least 3 characters).
+  Nome da aplicação (a API exige pelo menos 3 caracteres).
 </ParamField>
 
 <ParamField path="mainFile" type="string">
-  Main file of the application, for example `index.js`. Provide this field or a non-blank `startupCommand`.
+  Arquivo principal da aplicação, por exemplo `index.js`. Informe este campo ou um `startupCommand` que não esteja em branco.
 </ParamField>
 
 <ParamField path="memoryMB" type="number" required>
-  Memory to allocate, in MB.
+  Memória a reservar, em MB.
 </ParamField>
 
 <ParamField path="runtimeEnvironment" type='"nodejs" | "bun" | "python"' required>
-  Runtime of the application.
+  Linguagem da aplicação.
 </ParamField>
 
 <ParamField path="startupCommand" type="string">
-  Custom command used to start the application. When omitted, the API uses the default of the runtime.
+  Comando próprio para iniciar a aplicação. Se for omitido, a API usa o padrão da linguagem.
 </ParamField>
 
 <ParamField path="buildCommand" type="string">
-  command that builds the application (for example `npm run build`). It runs after the dependencies are installed and before the start command.
+  Comando que compila a aplicação (por exemplo `npm run build`). Roda depois que as dependências são instaladas e antes do comando de início.
 </ParamField>
 
 <ParamField path="autoRestartEnabled" type="boolean">
-  Restart the application automatically. The API default is `false`.
+  Reinicia a aplicação automaticamente. O padrão da API é `false`.
 </ParamField>
 
 <ParamField path="exposedViaWeb" type="boolean">
-  Expose the application to the web. When true, the SDK requires `port` and a non-blank `assignedSubdomain` before sending the request.
+  Expõe a aplicação na web. Quando é `true`, o SDK exige `port` e um `assignedSubdomain` que não esteja em branco antes de mandar a requisição.
 </ParamField>
 
 <ParamField path="runtimeVersion" type="string">
-  A version `id` from [`getRuntimes`](#getruntimes) for the chosen runtime.
+  O `id` de uma versão de [`getRuntimes`](#getruntimes) para a linguagem escolhida.
 </ParamField>
 
 <ParamField path="port" type="number">
-  Internal port that the application listens on, from 1 to 65535.
+  Porta interna em que a aplicação escuta, de 1 a 65535.
 </ParamField>
 
 <ParamField path="assignedSubdomain" type="string">
-  Subdomain assigned to the application.
+  Subdomínio atribuído à aplicação.
 </ParamField>
 
 <ParamField path="deployStrategy" type='"recreate" | "zero-downtime"'>
-  Deployment strategy. Zero-downtime deployment depends on the platform configuration.
+  Estratégia de deploy. O deploy sem queda depende da configuração da plataforma.
 </ParamField>
 
-For a GitHub deployment, provide all five fields as non-blank strings and omit `file`.
+Para um deploy pelo GitHub, informe os cinco campos abaixo como textos que não estejam em branco e omita `file`.
 
 <ParamField path="installationId" type="string">
-  GitHub App installation ID.
+  ID da instalação do GitHub App.
 </ParamField>
 
 <ParamField path="repositoryOwner" type="string">
-  GitHub user or organization that owns the repository.
+  Usuário ou organização do GitHub dono do repositório.
 </ParamField>
 
 <ParamField path="repositoryName" type="string">
-  Repository name.
+  Nome do repositório.
 </ParamField>
 
 <ParamField path="repositoryId" type="string">
-  GitHub repository ID.
+  ID do repositório no GitHub.
 </ParamField>
 
 <ParamField path="branch" type="string">
-  Branch to deploy.
+  Branch que vai para o deploy.
 </ParamField>
 
 <ParamField path="teamId" type="string">
-  ID of the team to create the application in. It is sent to the API as the `team` field.
+  ID do time em que a aplicação será criada. É enviado à API no campo `team`.
 </ParamField>
 
 <ParamField path="environmentVariables" type="{ key: string; value: string }[]">
-  Environment variables of the application. The SDK checks that keys and values are strings.
+  Variáveis de ambiente da aplicação. O SDK confere se chaves e valores são textos.
 </ParamField>
 
 ```typescript
@@ -220,12 +220,12 @@ const app = await api.createApplication({
 console.log(`Application created with ID ${app.data._id}`);
 ```
 
-**Returns:** [`Application`](/sdk/javascript/application)
+**Devolve:** [`Application`](/sdk/javascript/application)
 
-**Throws:** a plain `Error` on invalid input, including missing source, missing entry point, an incomplete GitHub configuration or missing web settings.
+**Lança:** um `Error` simples quando a entrada é inválida, como código-fonte ausente, ponto de entrada ausente, configuração incompleta do GitHub ou configurações de web ausentes.
 
 <Warning>
-  The API accepts 1 creation every 3 seconds. Creating applications in a loop without waiting results in `429` errors.
+  A API aceita 1 criação a cada 3 segundos. Criar aplicações num laço sem esperar resulta em erros `429`.
 </Warning>
 
 ### updateApplication
@@ -234,66 +234,66 @@ console.log(`Application created with ID ${app.data._id}`);
 updateApplication(data: UpdateApplicationDataParams): Promise<ApplicationResponseData>
 ```
 
-Updates the settings of an application (`POST /v1/apps/{appId}/update`).
+Muda as configurações de uma aplicação (`POST /v1/apps/{appId}/update`).
 
 <ParamField path="appId" type="string" required>
-  ID of the application.
+  ID da aplicação.
 </ParamField>
 
 <ParamField path="appName" type="string">
-  Name of the application.
+  Nome da aplicação.
 </ParamField>
 
 <ParamField path="memoryMB" type="number">
-  Memory to allocate, in MB.
+  Memória a reservar, em MB.
 </ParamField>
 
 <ParamField path="runtimeEnvironment" type='"nodejs" | "bun" | "python"'>
-  Runtime of the application.
+  Linguagem da aplicação.
 </ParamField>
 
 <ParamField path="startupCommand" type="string">
-  Command used to start the application. It is only sent when it is not empty.
+  Comando usado para iniciar a aplicação. Só é enviado quando não está vazio.
 </ParamField>
 
 <ParamField path="buildCommand" type="string">
-  command that builds the application before it starts. An empty string removes it; omit it to keep the current one.
+  Comando que compila a aplicação antes de ela iniciar. Um texto vazio o remove; omita para manter o atual.
 </ParamField>
 
 <ParamField path="mainFile" type="string">
-  the main file, relative to the application root. A start command that was the default of the runtime follows the new file; one you wrote stays. A path with `..` is rejected by the API with the code `MAIN_FILE_INVALID`.
+  O arquivo principal, relativo à raiz da aplicação. Um comando de início que era o padrão da linguagem acompanha o novo arquivo; um que você escreveu continua como está. Um caminho com `..` é recusado pela API com o código `MAIN_FILE_INVALID`.
 </ParamField>
 
 <ParamField path="assignedCustomDomain" type="string">
-  a custom domain for an application exposed on the web. It stays pending until you publish its TXT record and call [`verifyCustomDomain`](#verifycustomdomain). An empty string removes it.
+  Um domínio próprio para uma aplicação exposta na web. Ele fica pendente até você publicar o registro TXT dele e chamar [`verifyCustomDomain`](#verifycustomdomain). Um texto vazio o remove.
 </ParamField>
 
 <ParamField path="autoRestartEnabled" type="boolean">
-  Restart the application automatically.
+  Reinicia a aplicação automaticamente.
 </ParamField>
 
 <ParamField path="exposedViaWeb" type="boolean">
-  Expose the application to the web. Include `port` when setting `exposedViaWeb: true`.
+  Expõe a aplicação na web. Inclua `port` ao definir `exposedViaWeb: true`.
 </ParamField>
 
 <ParamField path="runtimeVersion" type="string">
-  A version `id` from [`getRuntimes`](#getruntimes) for the chosen runtime.
+  O `id` de uma versão de [`getRuntimes`](#getruntimes) para a linguagem escolhida.
 </ParamField>
 
 <ParamField path="port" type="number">
-  Internal port that the application listens on, from 1 to 65535.
+  Porta interna em que a aplicação escuta, de 1 a 65535.
 </ParamField>
 
 <ParamField path="assignedSubdomain" type="string">
-  Subdomain assigned to the application.
+  Subdomínio atribuído à aplicação.
 </ParamField>
 
 <ParamField path="environmentVariables" type="{ key: string; value: string }[]">
-  Replaces **all** environment variables. Omit it to keep the current ones; pass `[]` to remove all of them.
+  Troca **todas** as variáveis de ambiente. Omita para manter as atuais; passe `[]` para remover todas.
 </ParamField>
 
 <ParamField path="teamId" type="string">
-  Deprecated. Set the team when creating the application.
+  Obsoleto. Defina o time ao criar a aplicação.
 </ParamField>
 
 ```typescript
@@ -307,16 +307,16 @@ if (updated.restartRequired) {
 }
 ```
 
-**Returns:** [`ApplicationResponseData`](/sdk/javascript/types#applicationresponsedata) with the updated application (not an `Application` instance).
+**Devolve:** [`ApplicationResponseData`](/sdk/javascript/types#applicationresponsedata) com a aplicação atualizada (não uma instância de `Application`).
 
-**Throws:** a plain `Error` before sending the request when the ID is empty or not a string, when a supplied `appName` or `runtimeEnvironment` is empty, or when a supplied `memoryMB` is zero or cannot convert to a number. Environment variable keys and values must be strings. If supplied, `buildCommand` and `assignedCustomDomain` must be strings, and `mainFile` must be a non-blank string.
+**Lança:** um `Error` simples antes de mandar a requisição quando o ID está vazio ou não é um texto, quando um `appName` ou `runtimeEnvironment` informado está vazio, ou quando um `memoryMB` informado é zero ou não pode ser convertido em número. Chaves e valores das variáveis de ambiente precisam ser textos. Se informados, `buildCommand` e `assignedCustomDomain` precisam ser textos, e `mainFile` precisa ser um texto que não esteja em branco.
 
 <Note>
-  Supply only the settings you want to change. Most changes only take effect after the application is started or restarted; check `restartRequired` in the result.
+  Informe só as configurações que você quer mudar. A maioria das mudanças só vale depois que a aplicação é iniciada ou reiniciada; confira `restartRequired` no resultado.
 </Note>
 
 <Warning>
-  The API accepts 1 update every 3 seconds.
+  A API aceita 1 atualização a cada 3 segundos.
 </Warning>
 
 ### verifyCustomDomain
@@ -325,7 +325,7 @@ if (updated.restartRequired) {
 verifyCustomDomain({ appId }: { appId: string }): Promise<{ verified: boolean }>
 ```
 
-Confirms the pending custom domain of an application (`POST /v1/apps/{appId}/custom-domain/verify`). After setting `assignedCustomDomain`, the application brings `customDomainTxtName` and `customDomainTxtValue`: create that TXT record in your DNS, then call this method.
+Confirma o domínio próprio pendente de uma aplicação (`POST /v1/apps/{appId}/custom-domain/verify`). Depois de definir `assignedCustomDomain`, a aplicação traz `customDomainTxtName` e `customDomainTxtValue`: crie esse registro TXT no seu DNS e então chame este método.
 
 ```typescript
 import { getApiError } from "@camposcloud/sdk";
@@ -337,13 +337,13 @@ try {
     await app.verifyCustomDomain();
 } catch (error) {
     if (getApiError(error)?.code === "CUSTOM_DOMAIN_TXT_NOT_FOUND") {
-        // DNS not propagated yet: try again in a few minutes
+        // O DNS ainda não propagou: tente de novo em alguns minutos
     }
 }
 ```
 
 <Warning>
-  The API accepts 1 call every 3 seconds.
+  A API aceita 1 chamada a cada 3 segundos.
 </Warning>
 
 ### startApplication
@@ -352,17 +352,17 @@ try {
 startApplication({ appId }: { appId: string }): Promise<ApplicationResponseData>
 ```
 
-Starts an application (`POST /v1/apps/{appId}/start`).
+Inicia uma aplicação (`POST /v1/apps/{appId}/start`).
 
 ```typescript
 const app = await api.startApplication({ appId: "YOUR_APP_ID" });
 console.log(app.currentResourceMetrics.online);
 ```
 
-**Returns:** [`ApplicationResponseData`](/sdk/javascript/types#applicationresponsedata)
+**Devolve:** [`ApplicationResponseData`](/sdk/javascript/types#applicationresponsedata)
 
 <Warning>
-  The API answers with `500` when the application is already running, which makes this method throw.
+  A API responde com `500` quando a aplicação já está rodando, o que faz este método lançar um erro.
 </Warning>
 
 ### stopApplication
@@ -371,16 +371,16 @@ console.log(app.currentResourceMetrics.online);
 stopApplication({ appId }: { appId: string }): Promise<ApplicationResponseData>
 ```
 
-Stops an application (`POST /v1/apps/{appId}/stop`).
+Para uma aplicação (`POST /v1/apps/{appId}/stop`).
 
 ```typescript
 await api.stopApplication({ appId: "YOUR_APP_ID" });
 ```
 
-**Returns:** [`ApplicationResponseData`](/sdk/javascript/types#applicationresponsedata)
+**Devolve:** [`ApplicationResponseData`](/sdk/javascript/types#applicationresponsedata)
 
 <Warning>
-  The API answers with `500` when the application is already stopped, which makes this method throw.
+  A API responde com `500` quando a aplicação já está parada, o que faz este método lançar um erro.
 </Warning>
 
 ### restartApplication
@@ -389,16 +389,16 @@ await api.stopApplication({ appId: "YOUR_APP_ID" });
 restartApplication({ appId }: { appId: string }): Promise<ApplicationResponseData>
 ```
 
-Restarts an application (`POST /v1/apps/{appId}/restart`). If the application has pending settings (`restartRequired`), it is rebuilt with them.
+Reinicia uma aplicação (`POST /v1/apps/{appId}/restart`). Se a aplicação tem configurações pendentes (`restartRequired`), ela é refeita com elas.
 
 ```typescript
 await api.restartApplication({ appId: "YOUR_APP_ID" });
 ```
 
-**Returns:** [`ApplicationResponseData`](/sdk/javascript/types#applicationresponsedata)
+**Devolve:** [`ApplicationResponseData`](/sdk/javascript/types#applicationresponsedata)
 
 <Warning>
-  The API answers with `500` when the application is not running and has no pending settings. Use `startApplication` for stopped applications.
+  A API responde com `500` quando a aplicação não está rodando e não tem configurações pendentes. Use `startApplication` para aplicações paradas.
 </Warning>
 
 ### deleteApplication
@@ -407,7 +407,7 @@ await api.restartApplication({ appId: "YOUR_APP_ID" });
 deleteApplication({ appId }: { appId: string }): Promise<AxiosResponse>
 ```
 
-Deletes an application (`DELETE /v1/apps/{appId}/delete`). This cannot be undone.
+Apaga uma aplicação (`DELETE /v1/apps/{appId}/delete`). Isso não pode ser desfeito.
 
 ```typescript
 const response = await api.deleteApplication({ appId: "YOUR_APP_ID" });
@@ -415,19 +415,19 @@ console.log(response.status);       // 200
 console.log(response.data.message); // "Application deleted successfully."
 ```
 
-**Returns:** the complete Axios response, not only the body. The body of the API is in `response.data`.
+**Devolve:** a resposta completa do Axios, não só o corpo. O corpo da resposta da API fica em `response.data`.
 
-`startApplication`, `stopApplication`, `restartApplication` and `deleteApplication` throw `Error("Application ID (appId) must be a valid string.")` when `appId` is empty or not a string.
+`startApplication`, `stopApplication`, `restartApplication` e `deleteApplication` lançam `Error("Application ID (appId) must be a valid string.")` quando `appId` está vazio ou não é um texto.
 
-## Runtimes, metrics and GitHub deploys
+## Linguagens, métricas e deploys do GitHub
 
 ### getRuntimes
 
 `GET /v1/runtimes`
 
-Takes no arguments. Use each runtime's `key` to identify its runtime environment. Pass a version?s `id` as `runtimeVersion` when creating or updating an application.
+Não recebe argumentos. Use a `key` de cada linguagem para identificar o ambiente dela. Passe o `id` de uma versão como `runtimeVersion` ao criar ou atualizar uma aplicação.
 
-Returns [`Runtime`](/sdk/javascript/types#runtime)[] (an empty array if the response has no `runtimes` field).
+Devolve [`Runtime`](/sdk/javascript/types#runtime)[] (uma lista vazia se a resposta não tiver o campo `runtimes`).
 
 ```typescript
 const runtimes = await api.getRuntimes();
@@ -437,9 +437,9 @@ const runtimes = await api.getRuntimes();
 
 `GET /v1/apps/{appId}/metrics`
 
-Pass `appId: string` and optional `hours: number` (integer 1–720, default 24).
+Passe `appId: string` e, se quiser, `hours: number` (inteiro de 1 a 720, padrão 24).
 
-Returns [`MetricSeries`](/sdk/javascript/types#metricseries).
+Devolve [`MetricSeries`](/sdk/javascript/types#metricseries).
 
 ```typescript
 const series = await api.getApplicationMetrics({ appId, hours: 48 });
@@ -449,9 +449,9 @@ const series = await api.getApplicationMetrics({ appId, hours: 48 });
 
 `GET /v1/apps/{appId}/deploys/{deployId}/log`
 
-Pass `appId: string` and a non-empty `deployId: string` (an `_id` from the application's GitHub deploy history).
+Passe `appId: string` e um `deployId: string` não vazio (um `_id` do histórico de deploys do GitHub da aplicação).
 
-Returns [`DeployLog`](/sdk/javascript/types#deploylog).
+Devolve [`DeployLog`](/sdk/javascript/types#deploylog).
 
 ```typescript
 const { log } = await api.getDeployLog({ appId, deployId });
@@ -461,9 +461,9 @@ const { log } = await api.getDeployLog({ appId, deployId });
 
 `POST /v1/apps/{appId}/redeploy`
 
-Pass `appId: string` to deploy the latest commit of the linked GitHub branch again.
+Passe `appId: string` para fazer o deploy do último commit da branch do GitHub vinculada outra vez.
 
-Returns `{ deploy?: GithubDeploy }`.
+Devolve `{ deploy?: GithubDeploy }`.
 
 ```typescript
 const { deploy } = await api.redeployApplication({ appId });
@@ -473,48 +473,48 @@ const { deploy } = await api.redeployApplication({ appId });
 
 `POST /v1/apps/{appId}/rollback`
 
-Pass `appId: string` to restore the previous version kept by zero-downtime deploys. This pauses automatic deploys until resumed in the dashboard.
+Passe `appId: string` para restaurar a versão anterior guardada pelos deploys sem queda. Isso pausa os deploys automáticos até você retomá-los no painel.
 
-Returns `{ deploy?: GithubDeploy }`.
+Devolve `{ deploy?: GithubDeploy }`.
 
 ```typescript
 const { deploy } = await api.rollbackApplication({ appId });
 ```
 
-HTTP 409 with code `no_standby` means there is no previous version available.
+O HTTP 409 com o código `no_standby` significa que não há versão anterior disponível.
 
-## Live console
+## Console ao vivo
 
 ### getApplicationLogs
 
 `GET /v1/apps/{appId}/logs`
 
-Pass `appId: string` and optional [`LogStreamOptions`](/sdk/javascript/types#logstreamoptions). The SDK rejects blank IDs and the URL segments `.` and `..`. If provided, `tail` must be an integer from 0 to 500. The server defaults to 100 recent lines. Pass an `AbortSignal` to cancel the request or the open stream.
+Passe `appId: string` e, se quiser, [`LogStreamOptions`](/sdk/javascript/types#logstreamoptions). O SDK recusa IDs em branco e os segmentos de URL `.` e `..`. Se informado, `tail` precisa ser um inteiro de 0 a 500. O padrão do servidor é 100 linhas recentes. Passe um `AbortSignal` para cancelar a requisição ou o stream aberto.
 
-Returns `Readable` from Node.js with raw server-sent events (SSE).
+Devolve um `Readable` do Node.js com eventos brutos enviados pelo servidor (SSE).
 
 ```typescript
 const controller = new AbortController();
 const stream = await api.getApplicationLogs({ appId, tail: 20, signal: controller.signal });
-// Call controller.abort() when the user stops following the console.
-// See the console recipe below for consuming the stream.
+// Chame controller.abort() quando o usuário parar de acompanhar o console.
+// Veja a receita do console abaixo para consumir o stream.
 ```
 
-The same stream format applies to [`getDatabaseLogs`](/sdk/javascript/databases#getdatabaselogs). Frames end at a blank line. A chunk may contain part of a frame or several frames. Join multiple `data:` lines with a newline. Ignore heartbeat comments that start with `:`.
+O mesmo formato de stream vale para [`getDatabaseLogs`](/sdk/javascript/databases#getdatabaselogs). Os quadros terminam numa linha em branco. Um pedaço pode ter parte de um quadro ou vários quadros. Junte várias linhas `data:` com uma quebra de linha. Ignore os comentários de heartbeat que começam com `:`.
 
-| Event | Data |
+| Evento | Dados |
 | --- | --- |
-| `ready` | JSON with console metadata. |
-| `clear` | Empty. Clear the current display. |
-| `log` | Log text, which may span multiple lines. |
-| `status` | JSON with a container status action. |
-| `end` | JSON with the reason the server is closing the stream. |
+| `ready` | JSON com os metadados do console. |
+| `clear` | Vazio. Limpe o que está na tela. |
+| `log` | Texto do log, que pode ter várias linhas. |
+| `status` | JSON com uma ação de status do contêiner. |
+| `end` | JSON com o motivo pelo qual o servidor está fechando o stream. |
 
-The server limits connections to 30 minutes. The SDK does not parse frames or reconnect. HTTP errors reject the call before a stream is returned. During consumption, cancellation or a connection failure can surface as a stream error. You can also call `stream.destroy()` to close the stream. See [the console recipe](/sdk/javascript/recipes#follow-an-application-console).
+O servidor limita as conexões a 30 minutos. O SDK não interpreta os quadros nem reconecta. Erros HTTP rejeitam a chamada antes de um stream ser devolvido. Durante o consumo, um cancelamento ou uma falha de conexão pode aparecer como um erro do stream. Você também pode chamar `stream.destroy()` para fechar o stream. Veja [a receita do console](/sdk/javascript/recipes#acompanhe-o-console-de-uma-aplicação).
 
-## Files
+## Arquivos
 
-See [Files](/sdk/javascript/files) for listing, reading, creating, deleting, renaming and moving paths.
+Veja [Arquivos](/sdk/javascript/files) para listar, ler, criar, apagar, renomear e mover caminhos.
 
 ### uploadFile
 
@@ -522,18 +522,18 @@ See [Files](/sdk/javascript/files) for listing, reading, creating, deleting, ren
 uploadFile({ appId, file, path }: { appId: string; file: Buffer; path?: string }): Promise<{ message: string }>
 ```
 
-Uploads a zip file and extracts it inside the application (`POST /v1/apps/{appId}/upload`).
+Envia um arquivo zip e o extrai dentro da aplicação (`POST /v1/apps/{appId}/upload`).
 
 <ParamField path="appId" type="string" required>
-  ID of the application.
+  ID da aplicação.
 </ParamField>
 
 <ParamField path="file" type="Buffer" required>
-  A `.zip` file. The API only accepts zip files and **extracts** them into `path`. To upload a single file, put it in a zip first.
+  Um arquivo `.zip`. A API só aceita arquivos zip e os **extrai** em `path`. Para enviar um arquivo avulso, coloque-o antes num zip.
 </ParamField>
 
 <ParamField path="path" type="string">
-  Directory of the application where the zip is extracted, for example `/` or `/src`. Omit it to extract into the application root.
+  Diretório da aplicação onde o zip é extraído, por exemplo `/` ou `/src`. Omita para extrair na raiz da aplicação.
 </ParamField>
 
 ```typescript
@@ -545,14 +545,14 @@ const result = await api.uploadFile({ appId: "YOUR_APP_ID", file: zip, path: "/"
 console.log(result); // { message: "Files uploaded successfully" }
 ```
 
-**Returns:** `{ message: string }`. Failures are thrown.
+**Devolve:** `{ message: string }`. As falhas são lançadas.
 
-**Throws:** a plain `Error` when `appId` is not a string, when a truthy `path` is not a string, or when `file` is not a `Buffer`.
+**Lança:** um `Error` simples quando `appId` não é um texto, quando um `path` preenchido não é um texto, ou quando `file` não é um `Buffer`.
 
-Pass the raw path. The SDK URL-encodes it.
+Passe o caminho como ele é. O SDK faz a codificação de URL.
 
 <Note>
-  The SDK cannot send the `restart` query parameter of the API, so the application is not restarted after the upload. Call `restartApplication` if you need it. The API accepts 1 upload every 3 seconds.
+  O SDK não consegue enviar o parâmetro de consulta `restart` da API, então a aplicação não é reiniciada depois do envio. Chame `restartApplication` se precisar disso. A API aceita 1 envio a cada 3 segundos.
 </Note>
 
 ### downloadFile
@@ -561,14 +561,14 @@ Pass the raw path. The SDK URL-encodes it.
 downloadFile({ appId, path }: { appId: string; path?: string }): Promise<Buffer>
 ```
 
-Downloads a file or a directory of the application (`GET /v1/apps/{appId}/download`).
+Baixa um arquivo ou um diretório da aplicação (`GET /v1/apps/{appId}/download`).
 
 <ParamField path="appId" type="string" required>
-  ID of the application.
+  ID da aplicação.
 </ParamField>
 
 <ParamField path="path" type="string">
-  File or directory to download. When omitted, the whole application is downloaded.
+  Arquivo ou diretório a baixar. Se for omitido, a aplicação inteira é baixada.
 </ParamField>
 
 ```typescript
@@ -578,15 +578,15 @@ const zip = await api.downloadFile({ appId: "YOUR_APP_ID", path: "/src" });
 await fs.promises.writeFile("./src-backup.zip", zip);
 ```
 
-**Returns:** a `Buffer` with a **zip archive**. The API always answers with a zip, even when `path` points to a single file, so unzip the result to get the file.
+**Devolve:** um `Buffer` com um **arquivo zip**. A API sempre responde com um zip, mesmo quando `path` aponta para um único arquivo, então descompacte o resultado para pegar o arquivo.
 
-**Throws:** a plain `Error` when `appId` is not a string or when a truthy `path` is not a string.
+**Lança:** um `Error` simples quando `appId` não é um texto ou quando um `path` preenchido não é um texto.
 
 <Note>
-  The SDK URL-encodes the supplied path. The API accepts 20 downloads per minute and does not include `node_modules`, `.npm`, `.git`, `.cache` and `.bun` folders in the archive.
+  O SDK faz a codificação de URL do caminho informado. A API aceita 20 downloads por minuto e não inclui no zip as pastas `node_modules`, `.npm`, `.git`, `.cache` e `.bun`.
 </Note>
 
-## Teams
+## Times
 
 ### getTeams
 
@@ -594,7 +594,7 @@ await fs.promises.writeFile("./src-backup.zip", zip);
 getTeams(): Promise<TeamResponseData[]>
 ```
 
-Returns every team you own or are a member of (`GET /v1/teams`). Teams you own come first.
+Devolve todos os times dos quais você é dono ou membro (`GET /v1/teams`). Os times que são seus vêm primeiro.
 
 ```typescript
 const teams = await api.getTeams();
@@ -604,7 +604,7 @@ for (const team of teams) {
 }
 ```
 
-**Returns:** [`TeamResponseData[]`](/sdk/javascript/types#teamresponsedata)
+**Devolve:** [`TeamResponseData[]`](/sdk/javascript/types#teamresponsedata)
 
 ### getTeam
 
@@ -612,10 +612,10 @@ for (const team of teams) {
 getTeam({ teamId }: { teamId: string }): Promise<TeamResponseData>
 ```
 
-Returns one team you own or are a member of (`GET /v1/teams/{teamId}`).
+Devolve um time do qual você é dono ou membro (`GET /v1/teams/{teamId}`).
 
 <ParamField path="teamId" type="string" required>
-  ID of the team.
+  ID do time.
 </ParamField>
 
 ```typescript
@@ -623,12 +623,12 @@ const team = await api.getTeam({ teamId: "YOUR_TEAM_ID" });
 console.log(team.owner.name, team.members.length);
 ```
 
-**Returns:** [`TeamResponseData`](/sdk/javascript/types#teamresponsedata). The API does not return `applicationsCount` for a single team, so that property is `undefined` here even though the type declares it.
+**Devolve:** [`TeamResponseData`](/sdk/javascript/types#teamresponsedata). A API não devolve `applicationsCount` para um único time, então essa propriedade é `undefined` aqui, mesmo que o tipo a declare.
 
-**Throws:** `Error("Team ID (teamId) must be a valid string.")` when `teamId` is empty or not a string.
+**Lança:** `Error("Team ID (teamId) must be a valid string.")` quando `teamId` está vazio ou não é um texto.
 
-See [Teams](/sdk/javascript/teams) for write operations. To list a team's applications, call the [application list endpoint](/api-reference/endpoint/v1/applications/list) with the `team` query parameter.
+Veja [Times](/sdk/javascript/teams) para as operações de escrita. Para listar as aplicações de um time, chame o [endpoint de listagem de aplicações](/api-reference/endpoint/v1/applications/list) com o parâmetro de consulta `team`.
 
-## Databases
+## Bancos de dados
 
-See [Databases](/sdk/javascript/databases) for listing, creating, updating, deleting, credential rotation, power actions, metrics, insights and console streams.
+Veja [Bancos de dados](/sdk/javascript/databases) para listar, criar, atualizar, apagar, trocar credenciais, ligar e desligar, métricas, insights e streams do console.

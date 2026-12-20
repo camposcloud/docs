@@ -1,25 +1,25 @@
 ---
 title: '/v1/apps/create'
-description: 'This endpoint creates a new application.'
-openapi: 'POST /v1/apps/create'
+description: 'Este endpoint cria uma aplicação nova.'
+openapi: 'api-reference/openapi.pt-BR.json POST /v1/apps/create'
 ---
 
 <Warning>
-  This endpoint has a rate limit of 1 request every 3 seconds.
+  Este endpoint tem limite de 1 requisição a cada 3 segundos.
 </Warning>
 
 <Note>
-  The request must be sent as `multipart/form-data`. The `file` must be a `.zip` (max. 100 MB) and `environmentVariables` must be sent as a JSON encoded string.
+  A requisição precisa ser enviada como `multipart/form-data`. O `file` precisa ser um `.zip` (máx. 100 MB) e `environmentVariables` precisa ser enviado como uma string codificada em JSON.
 </Note>
 
 <Note>
-  Either `mainFile` or `startupCommand` is required, except on runtimes that do not start from a file (`mainFile: false` in [`GET /v1/runtimes`](/api-reference/endpoint/v1/applications/runtimes), like Go). Without `buildCommand`, the runtime's own build runs, when it has one. When `exposedViaWeb` is `true`, `port` and `assignedSubdomain` are required too. Fields that are not listed below are rejected with `400`.
+  É preciso mandar `mainFile` ou `startupCommand`, exceto em linguagens que não iniciam por um arquivo (`mainFile: false` em [`GET /v1/runtimes`](/api-reference/endpoint/v1/applications/runtimes), como Go). Sem `buildCommand`, roda o build da própria linguagem, quando ela tem um. Quando `exposedViaWeb` é `true`, `port` e `assignedSubdomain` também são obrigatórios. Campos que não estão listados abaixo são recusados com `400`.
 </Note>
 
 <Warning>
-  Environment variables with an empty `value` make the request fail with `500`.
+  Variáveis de ambiente com `value` vazio fazem a requisição falhar com `500`.
 </Warning>
 
 <Tip>
-  New to this endpoint? Follow the [deploy guide](/guides/deploying-an-application), from the zip file to the first change.
+  Primeira vez neste endpoint? Siga o [guia de deploy](/guides/deploying-an-application), do arquivo zip até a primeira mudança.
 </Tip>

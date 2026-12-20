@@ -1,0 +1,47 @@
+---
+title: 'Links e cache'
+description: 'Use um arquivo público no seu site, crie links temporários e controle o cache.'
+icon: 'link'
+---
+
+## Arquivos públicos
+
+O endereço vem em `url` e não muda: `https://camposfiles.cloud/<conta>/<caminho>`. Use direto no seu site:
+
+```html
+<img src="https://camposfiles.cloud/0123456789abcdef/photos/cat.png" alt="Um gato" />
+```
+
+O arquivo é entregue pela rede da Cloudflare, perto de quem abre, e não há cobrança por download. Vídeos e áudios podem ser avançados sem baixar inteiros.
+
+### O que abre e o que baixa
+
+Imagens, vídeos, áudios, PDF e texto abrem no navegador. O resto, como HTML, SVG e ZIP, é sempre baixado quando alguém abre o endereço. Uma tag `<img>` com um SVG funciona normalmente.
+
+Para um arquivo sempre ser baixado, use `disposition=attachment`.
+
+## Arquivos privados
+
+Crie um link temporário e entregue a quem deve abrir:
+
+```bash
+curl "https://storage.camposcloud.com/v1/objects/download?id=private/reports/2026.pdf&expires=600&redirect=false" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN"
+```
+
+`expires` vai de 60 a 86.400 segundos (24 horas). O padrão é 1 hora.
+
+<Warning>
+  Qualquer pessoa com o link abre o arquivo até ele vencer. Para interromper antes, apague, renomeie ou mova o arquivo: todos os links dele param na hora.
+</Warning>
+
+## Cache
+
+| Quem guarda | Por quanto tempo |
+| --- | --- |
+| Nossa rede | Trocar, apagar ou tornar privado vale em até **1 minuto** |
+| O navegador de quem abriu | **1 ano**, por padrão |
+
+O navegador de quem já abriu o arquivo pode continuar mostrando o antigo. Por isso, quando o conteúdo muda, prefira **um nome novo**, como `logo-v2.png` ou `random_suffix=true`. Se o nome precisa ser o mesmo, mande um `cache_control` menor, como `max-age=300`.
+
+`cache_control` aceita `immutable`, `max-age=` de 60 a 31536000, e `no-cache`, que só existe no plano Empresarial.

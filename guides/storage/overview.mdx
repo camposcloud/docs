@@ -1,0 +1,57 @@
+---
+title: 'Campos Storage'
+description: 'Guarde os arquivos dos seus projetos e entregue por link, sem usar o disco da aplicação.'
+icon: 'box-archive'
+---
+
+O Campos Storage guarda arquivos fora das suas aplicações: imagens, vídeos, anexos, relatórios, backups. Eles continuam lá quando a aplicação reinicia, é atualizada ou apagada, e várias aplicações podem usar os mesmos.
+
+<Info>
+  O Campos Storage está sendo liberado aos poucos. Se a aba **Armazenamento** ainda não aparece no seu painel, a API responde `403` com o código `STORAGE_NOT_AVAILABLE`.
+</Info>
+
+## Públicos e privados
+
+Cada arquivo é de um destes dois tipos, e você pode mudar depois.
+
+| | Privado (padrão) | Público |
+| --- | --- | --- |
+| Quem abre | Só quem tem um link temporário criado por você | Qualquer pessoa com o endereço |
+| Endereço | Vence entre 1 minuto e 24 horas | Não vence |
+| Bom para | Backups, relatórios, documentos, anexos de clientes | Imagens do site, avatares, vídeos, downloads |
+
+<Warning>
+  Nunca deixe público um documento, uma senha ou um dado de cliente. Um endereço público pode ser compartilhado por qualquer pessoa.
+</Warning>
+
+## O caminho e o id
+
+- O **caminho** (`path`) é o nome do arquivo com as pastas: `photos/cat.png`. A pasta existe enquanto houver um arquivo dentro dela.
+- O **id** junta a visibilidade e o caminho: `public/photos/cat.png`. É ele que você manda para ler, mudar ou apagar.
+
+O mesmo caminho pode existir como público e como privado. São dois arquivos diferentes.
+
+## Arquivos de times
+
+Cada time tem o próprio espaço, separado dos seus arquivos e dos outros times, e usa a cota do dono. Na API, acrescente `team=<id do time>`. Quem está no time precisa da permissão para ver ou gerenciar os arquivos.
+
+## Storage ou disco da aplicação
+
+| Use o Campos Storage | Use o disco da aplicação |
+| --- | --- |
+| Arquivos enviados por usuários | O código e os arquivos que sobem com ele |
+| O que precisa de um link | Arquivos temporários |
+| O que duas aplicações dividem | Cache que pode ser refeito |
+
+Para dados que mudam o tempo todo, como um SQLite, use um [banco de dados](/guides/databases).
+
+## Próximos passos
+
+<Columns cols={2}>
+  <Card title="Primeiro arquivo" icon="rocket" href="/guides/storage/quickstart">
+    Do token ao link em poucos minutos.
+  </Card>
+  <Card title="Planos e uso" icon="gauge" href="/guides/storage/plans-and-usage">
+    Quanto espaço cada plano tem e o que acontece quando acaba.
+  </Card>
+</Columns>

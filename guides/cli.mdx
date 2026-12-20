@@ -1,12 +1,12 @@
 ---
-title: 'Campos Cloud CLI'
-description: 'Install the campos command and manage your applications, databases, and teams from a terminal.'
+title: 'CLI da Campos Cloud'
+description: 'Instale o comando campos e gerencie suas aplicações, bancos e times pelo terminal.'
 icon: 'terminal'
 ---
 
-## Install and sign in
+## Instale e entre na conta
 
-Use Node.js 22.12 or later with npm. Run the same install command when you want to update.
+Use Node.js 22.12 ou mais novo, com npm. Rode o mesmo comando de instalação quando quiser atualizar.
 
 ```sh
 npm install -g @camposcloud/cli@latest
@@ -15,43 +15,43 @@ campos login
 campos whoami
 ```
 
-The login command opens the browser to authorize your terminal. On a remote machine, run `campos login --no-browser` and open the address it prints on a device with a browser. Run `campos` on its own to open the terminal dashboard.
+O comando de login abre o navegador para autorizar o seu terminal. Numa máquina remota, rode `campos login --no-browser` e abra o endereço que ele mostra num aparelho com navegador. Rode `campos` sozinho para abrir o painel no terminal.
 
-## Deploy from a project folder
+## Publique a partir da pasta do projeto
 
-Open a terminal in your project folder and run `campos create`. The CLI asks for the application settings, uploads the project, and links the folder to your new application. If the application already exists, run `campos link` in the folder to select it.
+Abra um terminal na pasta do projeto e rode `campos create`. A CLI pergunta as configurações da aplicação, envia o projeto e liga a pasta à aplicação nova. Se a aplicação já existe, rode `campos link` na pasta para escolhê-la.
 
 ```sh
 campos create
 campos logs -f
 ```
 
-After changing your code, run `campos deploy` from the linked folder to upload the updated project and restart the application. See the [application deployment guide](/guides/deploying-an-application) for runtime and configuration details.
+Depois de mudar o código, rode `campos deploy` na pasta ligada para enviar o projeto atualizado e reiniciar a aplicação. Veja o [guia de publicação de aplicações](/guides/deploying-an-application) para detalhes de linguagens e configuração.
 
-## Manage an application
+## Gerencie uma aplicação
 
-The examples below use the application linked to the current folder. Run `campos apps` to see the applications available to the active team.
+Os exemplos abaixo usam a aplicação ligada à pasta atual. Rode `campos apps` para ver as aplicações do time ativo.
 
-| Task | Command |
+| Tarefa | Comando |
 | --- | --- |
-| Check metrics for the last seven days | `campos metrics --hours 7d` |
-| List GitHub deployments | `campos deploys` |
-| Read the log for deployment number 3 | `campos deploys log 3` |
-| Deploy the latest GitHub commit again | `campos redeploy` |
-| Restore the previous deployment when available | `campos rollback` |
-| List supported runtimes | `campos runtime` |
-| Check custom domain status | `campos domain` |
-| Create a folder in the application | `campos files new assets --dir` |
-| Rename a file in the application | `campos files mv old.txt new.txt` |
+| Ver as métricas dos últimos sete dias | `campos metrics --hours 7d` |
+| Listar os deploys do GitHub | `campos deploys` |
+| Ler o log do deploy número 3 | `campos deploys log 3` |
+| Publicar de novo o último commit do GitHub | `campos redeploy` |
+| Voltar ao deploy anterior, quando houver | `campos rollback` |
+| Listar as linguagens aceitas | `campos runtime` |
+| Ver a situação do domínio próprio | `campos domain` |
+| Criar uma pasta na aplicação | `campos files new assets --dir` |
+| Renomear um arquivo na aplicação | `campos files mv old.txt new.txt` |
 
-GitHub deployment commands apply to applications connected to a GitHub repository.
+Os comandos de deploy do GitHub valem para aplicações ligadas a um repositório do GitHub.
 
-## Work with databases and teams
+## Bancos de dados e times
 
-- Run `campos db create` to choose the database engine and settings. Save the generated password when it appears.
-- Run `campos db stats my-db` to see usage and `campos db logs my-db -f` to follow the console. Replace `my-db` with your database name.
-- Run `campos db delete my-db` to permanently remove a database and its data. In an interactive terminal, the CLI asks you to type the name before deleting it.
-- Run `campos teams` to list your teams and `campos team use` to select one. Use `campos --team my-team apps` to select a team for a single command.
-- Run `campos plan` to check plan usage and renewal, or `campos plan --open` to open the account page.
+- Rode `campos db create` para escolher o banco e as configurações. Guarde a senha gerada quando ela aparecer.
+- Rode `campos db stats meu-banco` para ver o uso e `campos db logs meu-banco -f` para acompanhar o console. Troque `meu-banco` pelo nome do seu banco.
+- Rode `campos db delete meu-banco` para apagar de vez um banco e os dados dele. Num terminal interativo, a CLI pede que você digite o nome antes de apagar.
+- Rode `campos teams` para listar seus times e `campos team use` para escolher um. Use `campos --team meu-time apps` para escolher um time em um comando só.
+- Rode `campos plan` para ver o uso e a renovação do plano, ou `campos plan --open` para abrir a página da conta.
 
-Run `campos --help` for the full command list, or `campos db create --help` for the options of an individual command.
+Rode `campos --help` para a lista completa de comandos, ou `campos db create --help` para as opções de um comando.

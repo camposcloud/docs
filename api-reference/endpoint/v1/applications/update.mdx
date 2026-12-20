@@ -1,29 +1,29 @@
 ---
 title: '/v1/apps/{appId}/update'
-description: 'This endpoint updates an application by its ID.'
-openapi: 'POST /v1/apps/{appId}/update'
+description: 'Este endpoint atualiza uma aplicação pelo ID.'
+openapi: 'api-reference/openapi.pt-BR.json POST /v1/apps/{appId}/update'
 ---
 
 <Warning>
-  This endpoint has a rate limit of 1 request every 3 seconds.
+  Este endpoint tem limite de 1 requisição a cada 3 segundos.
 </Warning>
 
 <Note>
-  Only the fields you send are changed. Fields that are not listed below (for example `team`) are rejected with `400`.
+  Só os campos que você manda são mudados. Campos que não estão listados abaixo (por exemplo `team`) são recusados com `400`.
 </Note>
 
 <Note>
-  Most changes are not applied immediately: the response comes back with `restartRequired: true` and the new settings take effect the next time the application is started or restarted.
+  A maioria das mudanças não é aplicada na hora: a resposta volta com `restartRequired: true` e as novas configurações valem na próxima vez que a aplicação for iniciada ou reiniciada.
 </Note>
 
 <Warning>
-  `environmentVariables` replaces the whole list. Omit the field to keep the current variables; send `[]` to remove all of them. A variable with an empty `value` makes the request fail with `500`.
+  `environmentVariables` substitui a lista inteira. Omita o campo para manter as variáveis atuais; mande `[]` para remover todas. Uma variável com `value` vazio faz a requisição falhar com `500`.
 </Warning>
 
 <Tip>
-  `buildCommand` runs after the dependencies are installed and before `startupCommand`; send `""` to remove it. Changing `mainFile` also updates a start command that was the default of the runtime (for example `node index.js`); a start command you wrote stays as it is.
+  `buildCommand` roda depois que as dependências são instaladas e antes de `startupCommand`; mande `""` para remover. Mudar `mainFile` também atualiza um comando de início que era o padrão da linguagem (por exemplo `node index.js`); um comando de início que você escreveu continua como está.
 </Tip>
 
 <Note>
-  A custom domain (`assignedCustomDomain`) is not routed right away. The response brings `customDomainPending`, `customDomainTxtName` and `customDomainTxtValue`: publish that TXT record in your DNS and confirm with [`POST /v1/apps/{appId}/custom-domain/verify`](/api-reference/endpoint/v1/applications/verifyDomain).
+  Um domínio próprio (`assignedCustomDomain`) não passa a funcionar na hora. A resposta traz `customDomainPending`, `customDomainTxtName` e `customDomainTxtValue`: publique esse registro TXT no seu DNS e confirme com [`POST /v1/apps/{appId}/custom-domain/verify`](/api-reference/endpoint/v1/applications/verifyDomain).
 </Note>

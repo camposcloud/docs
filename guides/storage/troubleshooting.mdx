@@ -1,0 +1,61 @@
+---
+title: 'Erros do Campos Storage'
+description: 'Cada código de erro da API, a causa e o que fazer.'
+icon: 'life-ring'
+---
+
+Todo erro vem em JSON, com um texto em `error` e um código em `code`. Use o `code` no seu programa: ele não muda.
+
+```json
+{
+  "error": "The account's storage is full. Delete files or get more space.",
+  "code": "STORAGE_QUOTA_EXCEEDED"
+}
+```
+
+## Acesso
+
+| Status | `code` | O que fazer |
+| --- | --- | --- |
+| `401` | `MISSING_TOKEN` | Mande o cabeçalho `Authorization: Bearer <token>`. |
+| `401` | `INVALID_TOKEN` | O token venceu, foi revogado ou está incompleto. Crie outro. |
+| `403` | `STORAGE_NOT_AVAILABLE` | O Campos Storage ainda não foi liberado para a sua conta. |
+| `403` | `PLAN_INACTIVE` | O plano venceu. Renove para voltar a enviar. |
+| `403` | `UPGRADE_REQUIRED` | O plano não inclui isto, como arquivos públicos no teste grátis. |
+| `403` | `TEAM_PERMISSION` | Peça a permissão a quem administra o time. |
+| `404` | `TEAM_NOT_FOUND` | O time não existe ou você não está nele. |
+| `503` | `AUTHORIZATION_UNAVAILABLE` | Tente de novo em 5 segundos. |
+
+Um token revogado pode continuar valendo por até 1 minuto.
+
+## Envio
+
+| Status | `code` | O que fazer |
+| --- | --- | --- |
+| `400` | `INVALID_PATH` | Confira as [regras de nome](/guides/storage/uploading#nomes). |
+| `400` | `BLOCKED_FILE_TYPE` | Programas e instaladores não são aceitos. Um `.zip` é. |
+| `400` | `CHECKSUM_MISMATCH` | O arquivo chegou diferente. Envie de novo. |
+| `400` | `INCOMPLETE_BODY` | A conexão caiu no meio. Envie de novo. |
+| `400` | `INVALID_PART` | Todas as partes precisam ter o mesmo tamanho, menos a última. |
+| `403` | `STORAGE_QUOTA_EXCEEDED` | O espaço acabou. [Veja o uso](/guides/storage/plans-and-usage). |
+| `404` | `UPLOAD_NOT_FOUND` | O envio em partes já terminou, foi cancelado ou ficou 24 horas parado. |
+| `409` | `OBJECT_ALREADY_EXISTS` | Use outro nome ou mande `overwrite=true`. |
+| `411` | `MISSING_CONTENT_LENGTH` | Mande o tamanho do corpo. Acontece ao enviar um stream sem tamanho conhecido. |
+| `413` | `FILE_TOO_LARGE` | Acima de 100 MB, envie em partes. Cada parte tem até 32 MB. |
+| `429` | `TOO_MANY_OPEN_UPLOADS` | Conclua ou cancele um dos 32 envios abertos. |
+
+## Arquivos
+
+| Status | `code` | O que fazer |
+| --- | --- | --- |
+| `400` | `INVALID_OBJECT` | O id tem a visibilidade na frente: `private/reports/2026.pdf`. |
+| `403` | `OBJECT_BLOCKED` | Nossa equipe tirou o arquivo do ar. Fale com o suporte no [Discord](https://discord.gg/qKE6mmX47K). |
+| `404` | `OBJECT_NOT_FOUND` | Confira a visibilidade: `public/a.png` e `private/a.png` são arquivos diferentes. |
+
+## Dúvidas comuns
+
+**Troquei a imagem e o site mostra a antiga.** O navegador guardou a anterior. Use um nome novo ou um [cache menor](/guides/storage/serving-files#cache).
+
+**O link público responde 404.** O arquivo é privado, foi renomeado ou o plano está inativo.
+
+**Meu HTML baixa em vez de abrir.** É de propósito: o Campos Storage não hospeda páginas. Para um site, [publique uma aplicação](/guides/deploying-an-application).

@@ -1,0 +1,10 @@
+---
+title: '/v1/uploads/{upload}/parts/{part}'
+sidebarTitle: 'Upload a part'
+description: 'Uploads one part. The body of the request is that piece of the file.'
+openapi: 'api-reference/storage-openapi.json PUT /v1/uploads/{upload}/parts/{part}'
+---
+
+<Note>
+  Every part must have the same size, from 5 to 32 MiB. Only the last one can be smaller. Sending the same number again replaces the part.
+</Note>

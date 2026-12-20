@@ -1,0 +1,87 @@
+---
+title: 'Envie o primeiro arquivo'
+description: 'Do token de acesso a uma imagem no ar, pelo painel ou pela API.'
+icon: 'rocket'
+---
+
+## Pelo painel
+
+1. Abra [Armazenamento](https://camposcloud.com/dashboard/storage).
+2. Escolha **Privado** ou **Público** e arraste os arquivos para a página.
+3. No menu do arquivo, use **Copiar link** (público) ou **Criar link temporário** (privado).
+
+## Pela API
+
+<Steps>
+  <Step title="Crie um token de acesso">
+    Siga a página de [autenticação](/api-reference/authentication) e guarde o token na variável de ambiente `CAMPOSCLOUD_TOKEN`.
+  </Step>
+  <Step title="Envie o arquivo">
+    O corpo do pedido é o próprio arquivo, e não um formulário.
+
+    <CodeGroup>
+```bash cURL
+curl -X PUT "https://storage.camposcloud.com/v1/objects?path=photos/cat.png&visibility=public" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN" \
+  --data-binary @cat.png
+```
+
+```js Node.js
+import { readFile } from "node:fs/promises";
+
+const query = new URLSearchParams({ path: "photos/cat.png", visibility: "public" });
+const response = await fetch(`https://storage.camposcloud.com/v1/objects?${query}`, {
+  method: "PUT",
+  headers: { Authorization: `Bearer ${process.env.CAMPOSCLOUD_TOKEN}` },
+  body: await readFile("cat.png"),
+});
+
+const file = await response.json();
+if (!response.ok) throw new Error(`${file.code}: ${file.error}`);
+console.log(file.url);
+```
+
+```python Python
+import os
+import requests
+
+with open("cat.png", "rb") as photo:
+    response = requests.put(
+        "https://storage.camposcloud.com/v1/objects",
+        params={"path": "photos/cat.png", "visibility": "public"},
+        headers={"Authorization": f"Bearer {os.environ['CAMPOSCLOUD_TOKEN']}"},
+        data=photo.read(),
+    )
+
+response.raise_for_status()
+print(response.json()["url"])
+```
+    </CodeGroup>
+  </Step>
+  <Step title="Abra o link">
+    A resposta traz o endereço em `url`:
+
+    ```json
+    {
+      "id": "public/photos/cat.png",
+      "path": "photos/cat.png",
+      "visibility": "public",
+      "size": 48213,
+      "content_type": "image/png",
+      "url": "https://camposfiles.cloud/0123456789abcdef/photos/cat.png",
+      "replaced": false
+    }
+    ```
+  </Step>
+</Steps>
+
+<Danger type="alert">
+  O token dá acesso à sua conta. Use só no servidor, nunca no código de uma página ou de um aplicativo.
+</Danger>
+
+## Depois disso
+
+- **Listar:** [`GET /v1/objects`](/api-reference/endpoint/v1/storage/listObjects)
+- **Renomear, mover ou copiar:** [`POST /v1/objects/copy`](/api-reference/endpoint/v1/storage/copyObject)
+- **Apagar:** [`DELETE /v1/objects`](/api-reference/endpoint/v1/storage/deleteObjects)
+- **Arquivos acima de 100 MB:** [envio em partes](/guides/storage/uploading#arquivos-grandes-em-partes)

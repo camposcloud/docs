@@ -1,0 +1,10 @@
+---
+title: '/v1/uploads/{upload}/parts/{part}'
+sidebarTitle: 'Enviar uma parte'
+description: 'Envia uma parte. O corpo do pedido é o trecho do arquivo.'
+openapi: 'api-reference/storage-openapi.pt-BR.json PUT /v1/uploads/{upload}/parts/{part}'
+---
+
+<Note>
+  Todas as partes precisam ter o mesmo tamanho, de 5 a 32 MiB. Só a última pode ser menor. Mandar o mesmo número de novo troca a parte.
+</Note>

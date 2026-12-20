@@ -1,13 +1,13 @@
 ---
 title: '/v1/apps/{appId}/download'
-description: 'This endpoint downloads a file or directory from an application by its ID.'
-openapi: 'GET /v1/apps/{appId}/download'
+description: 'Este endpoint baixa um arquivo ou diretório de uma aplicação pelo ID.'
+openapi: 'api-reference/openapi.pt-BR.json GET /v1/apps/{appId}/download'
 ---
 
 <Warning>
-  This endpoint has a rate limit of 20 requests per minute.
+  Este endpoint tem limite de 20 requisições por minuto.
 </Warning>
 
 <Note>
-  The response is always a zip archive, even when `path` points to a single file. The suggested file name in the `Content-Disposition` header does not end with `.zip`, so add the extension when saving the response.
+  A resposta é sempre um arquivo zip, mesmo quando `path` aponta para um único arquivo. O nome sugerido no header `Content-Disposition` não termina em `.zip`, então adicione a extensão ao salvar a resposta.
 </Note>

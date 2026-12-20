@@ -1,13 +1,13 @@
 ---
 title: '/v1/apps/{appId}/files'
-description: 'This endpoint deletes files or directories at the specified paths within an application.'
-openapi: 'DELETE /v1/apps/{appId}/files'
+description: 'Este endpoint apaga arquivos ou diretórios nos caminhos indicados dentro de uma aplicação.'
+openapi: 'api-reference/openapi.pt-BR.json DELETE /v1/apps/{appId}/files'
 ---
 
 <Warning>
-  This endpoint has a rate limit of 1 request every 3 seconds, shared with the upload endpoint.
+  Este endpoint tem limite de 1 requisição a cada 3 segundos, compartilhado com o endpoint de envio.
 </Warning>
 
 <Note>
-  The request succeeds with `200` even when some paths could not be deleted. Always check the `failed` array of the response.
+  A requisição tem sucesso com `200` mesmo quando alguns caminhos não puderam ser apagados. Sempre confira o array `failed` da resposta.
 </Note>

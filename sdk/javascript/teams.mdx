@@ -1,31 +1,31 @@
 ---
-title: 'Teams'
-description: 'Create teams and manage invitations, permissions and roles.'
+title: 'Times'
+description: 'Crie times e gerencie convites, permissões e cargos.'
 icon: 'users'
 ---
 
-Read teams with [`getTeams`](/sdk/javascript/client#getteams) and [`getTeam`](/sdk/javascript/client#getteam). For write operations, supply `teamId: string` where listed. `memberId: string` is the member's user ID. The SDK rejects blank IDs and the segments `.` and `..`, and URL-encodes them. The API checks ownership and permissions.
+Leia os times com [`getTeams`](/sdk/javascript/client#getteams) e [`getTeam`](/sdk/javascript/client#getteam). Nas operações de escrita, passe `teamId: string` onde indicado. `memberId: string` é o ID de usuário do membro. O SDK recusa IDs em branco e os segmentos `.` e `..`, e os codifica como URL. A API confere o dono e as permissões.
 
-In a [`TeamMutationResponse`](/sdk/javascript/types#teammutationresponse), an invite can omit `userId`.
+Em um [`TeamMutationResponse`](/sdk/javascript/types#teammutationresponse), um convite pode vir sem `userId`.
 
-## Parameters
+## Parâmetros
 
-| Parameter | Local validation |
+| Parâmetro | Validação local |
 | --- | --- |
-| `name` | Non-blank string of up to 50 characters. For creation it is also a URL segment, so `.` and `..` are rejected. |
-| `email` | Non-blank string. The API checks the address. |
-| `permissions` | Object with recognized [`TeamPermissions`](/sdk/javascript/types#teampermissions) keys and boolean values. Partial objects are accepted. |
-| `roleId` | Non-blank string or `null`. Optional only on invitations. |
+| `name` | Texto não vazio de até 50 caracteres. Na criação ele também é um segmento de URL, então `.` e `..` são recusados. |
+| `email` | Texto não vazio. A API confere o endereço. |
+| `permissions` | Objeto com chaves de [`TeamPermissions`](/sdk/javascript/types#teampermissions) conhecidas e valores booleanos. Objetos parciais são aceitos. |
+| `roleId` | Texto não vazio ou `null`. Opcional só nos convites. |
 
-## Methods
+## Métodos
 
 ### createTeam
 
 `POST /v1/teams/create/{name}`
 
-Pass `name: string`. An active subscription is required (HTTP 403 otherwise).
+Passe `name: string`. É preciso ter uma assinatura ativa (senão, HTTP 403).
 
-Returns [`TeamMutationResponse`](/sdk/javascript/types#teammutationresponse).
+Devolve [`TeamMutationResponse`](/sdk/javascript/types#teammutationresponse).
 
 ```typescript
 const team = await api.createTeam({ name: "Product team" });
@@ -35,9 +35,9 @@ const team = await api.createTeam({ name: "Product team" });
 
 `PUT /v1/teams/{teamId}`
 
-Pass `teamId` and `name: string` to rename a team you own.
+Passe `teamId` e `name: string` para renomear um time seu.
 
-Returns [`TeamMutationResponse`](/sdk/javascript/types#teammutationresponse).
+Devolve [`TeamMutationResponse`](/sdk/javascript/types#teammutationresponse).
 
 ```typescript
 const team = await api.updateTeam({ teamId, name: "Platform team" });
@@ -47,9 +47,9 @@ const team = await api.updateTeam({ teamId, name: "Platform team" });
 
 `DELETE /v1/teams/{teamId}`
 
-Pass `teamId` for a team you own. The API can return HTTP 404 if you cannot manage it.
+Passe `teamId` de um time seu. A API pode devolver HTTP 404 se você não puder gerenciá-lo.
 
-Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+Devolve [`MessageResponse`](/sdk/javascript/types#messageresponse).
 
 ```typescript
 await api.deleteTeam({ teamId });
@@ -59,9 +59,9 @@ await api.deleteTeam({ teamId });
 
 `POST /v1/teams/{teamId}/invite`
 
-Pass `teamId` and `email: string`. You may include `permissions` and `roleId`. A valid role takes precedence over individual permissions. Use `roleId: null` or omit it to invite without a role.
+Passe `teamId` e `email: string`. Você pode incluir `permissions` e `roleId`. Um cargo válido tem prioridade sobre as permissões individuais. Use `roleId: null`, ou omita-o, para convidar sem cargo.
 
-Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+Devolve [`MessageResponse`](/sdk/javascript/types#messageresponse).
 
 ```typescript
 await api.inviteTeamMember({
@@ -73,9 +73,9 @@ await api.inviteTeamMember({
 
 `POST /v1/teams/{teamId}/resend-invite`
 
-Pass `teamId` and `email: string` for a pending invite. The API requires five minutes between sends.
+Passe `teamId` e `email: string` de um convite pendente. A API exige cinco minutos entre os envios.
 
-Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+Devolve [`MessageResponse`](/sdk/javascript/types#messageresponse).
 
 ```typescript
 await api.resendTeamInvite({ teamId, email });
@@ -85,9 +85,9 @@ await api.resendTeamInvite({ teamId, email });
 
 `DELETE /v1/teams/{teamId}/invites`
 
-Pass `teamId` and `email: string`. The API returns HTTP 404 if the invitation is missing.
+Passe `teamId` e `email: string`. A API devolve HTTP 404 se o convite não existir.
 
-Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+Devolve [`MessageResponse`](/sdk/javascript/types#messageresponse).
 
 ```typescript
 await api.revokeTeamInvite({ teamId, email });
@@ -97,9 +97,9 @@ await api.revokeTeamInvite({ teamId, email });
 
 `PUT /v1/teams/{teamId}/members/{memberId}`
 
-Pass `teamId`, `memberId` and `permissions: Partial<TeamPermissions>`. This replaces permissions and removes the member's role. Omitted permissions become `false`.
+Passe `teamId`, `memberId` e `permissions: Partial<TeamPermissions>`. Isso substitui as permissões e remove o cargo do membro. As permissões omitidas viram `false`.
 
-Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+Devolve [`MessageResponse`](/sdk/javascript/types#messageresponse).
 
 ```typescript
 await api.updateTeamMemberPermissions({
@@ -111,9 +111,9 @@ await api.updateTeamMemberPermissions({
 
 `DELETE /v1/teams/{teamId}/members/{memberId}`
 
-Pass `teamId` and `memberId`. The API can return HTTP 404 if you cannot manage that member.
+Passe `teamId` e `memberId`. A API pode devolver HTTP 404 se você não puder gerenciar esse membro.
 
-Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+Devolve [`MessageResponse`](/sdk/javascript/types#messageresponse).
 
 ```typescript
 await api.removeTeamMember({ teamId, memberId });
@@ -123,9 +123,9 @@ await api.removeTeamMember({ teamId, memberId });
 
 `PUT /v1/teams/{teamId}/members/{memberId}/role`
 
-Pass `teamId`, `memberId` and `roleId: string | null`. Read available roles from `team.roles`. Pass `null` to remove the role.
+Passe `teamId`, `memberId` e `roleId: string | null`. Leia os cargos disponíveis em `team.roles`. Passe `null` para remover o cargo.
 
-Returns [`MessageResponse`](/sdk/javascript/types#messageresponse).
+Devolve [`MessageResponse`](/sdk/javascript/types#messageresponse).
 
 ```typescript
 await api.setTeamMemberRole({ teamId, memberId, roleId: null });

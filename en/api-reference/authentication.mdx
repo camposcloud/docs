@@ -1,0 +1,54 @@
+---
+title: 'Authentication'
+description: 'In this guide we will teach you how to get your API Token so you can authenticate to our API.'
+icon: 'key'
+---
+
+Open **Account › Developer** in the [dashboard](https://camposcloud.com/dashboard/profile?page=developer) and click **Create token**. Give it a name, choose when it expires and copy the value, which starts with `cc_pat_`. It is the API Key mentioned in the rest of this documentation.
+
+<Note>
+  Save the token: it is not shown again. If you lose it, revoke it and create another one.
+</Note>
+
+Create one token per use, such as the CLI, a server or a CI. An account can have up to 25, and revoking one does not affect the others.
+
+<Danger type="alert">
+  Dont share your API Key with anyone, it is a secret key that allows access to your account.
+</Danger>
+
+## Using the API Key
+To use the API Key, you need to add it to the `Authorization` header of your requests, using the `Bearer` scheme. The format is as follows:
+
+```json
+{
+  "Authorization": "Bearer YOUR_API_KEY_HERE"
+}
+```
+
+For example, with cURL:
+
+```bash
+curl https://api.camposcloud.com/v1/users/@me \
+  -H "Authorization: Bearer YOUR_API_KEY_HERE"
+```
+
+<Note>
+  Always send the complete token, exactly as it was shown in the dashboard.
+</Note>
+
+## Authentication errors
+When the request cannot be authenticated, the API answers with the status `401` and a JSON body with an `error` field:
+
+```json
+{
+  "error": "Invalid developer token"
+}
+```
+
+| `error` | Cause |
+| --- | --- |
+| `Missing or malformed authorization header` | The `Authorization` header is missing or does not start with `Bearer `. |
+| `Missing developer token in authorization header` | The header has no token after `Bearer `. |
+| `Invalid developer token format` | The token does not have the two parts separated by a colon. |
+| `Developer token not found or invalid` | The account of the token does not exist or has no API Key. |
+| `Invalid developer token` | The token does not match the current API Key of the account (for example, a newer one was generated). |

@@ -1,21 +1,21 @@
 ---
 title: '/v1/apps/{appId}/files/create'
-description: 'This endpoint creates a directory, or creates or overwrites a text file of an application.'
-openapi: 'POST /v1/apps/{appId}/files/create'
+description: 'Este endpoint cria um diretório, ou cria ou sobrescreve um arquivo de texto de uma aplicação.'
+openapi: 'api-reference/openapi.pt-BR.json POST /v1/apps/{appId}/files/create'
 ---
 
 <Warning>
-  This endpoint has a rate limit of 1 request every 3 seconds, shared with the other endpoints that change files (upload, delete, rename, move and create).
+  Este endpoint tem limite de 1 requisição a cada 3 segundos, compartilhado com os outros endpoints que mudam arquivos (enviar, apagar, renomear, mover e criar).
 </Warning>
 
 <Warning>
-  An existing file with the same name is overwritten without confirmation.
+  Um arquivo que já existe com o mesmo nome é sobrescrito sem pedir confirmação.
 </Warning>
 
 <Note>
-  The request body is limited to 100 KB and the content is saved as UTF-8 text. For binary or larger files, send a `.zip` to the upload endpoint.
+  O corpo da requisição é limitado a 100 KB e o conteúdo é salvo como texto UTF-8. Para arquivos binários ou maiores, mande um `.zip` para o endpoint de envio.
 </Note>
 
 <Tip>
-  To edit a file: read it with `GET /v1/apps/{appId}/files?path=...`, send the new content to this endpoint, then restart the application so it loads the change.
+  Para editar um arquivo: leia-o com `GET /v1/apps/{appId}/files?path=...`, mande o novo conteúdo para este endpoint e depois reinicie a aplicação para ela carregar a mudança.
 </Tip>

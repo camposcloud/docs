@@ -1,16 +1,16 @@
 ---
-title: 'Getting started'
-description: 'There is no official Python SDK yet. Meanwhile, the API works with any HTTP client.'
+title: 'Primeiros passos'
+description: 'Ainda não há um SDK oficial para Python. Por enquanto, a API funciona com qualquer cliente HTTP.'
 icon: 'python'
 ---
 
 <Note>
-  An official Python SDK is **coming soon**. Until then, use the [API](/api-reference/introduction) directly. It is plain JSON over HTTPS, so any HTTP client works.
+  Um SDK oficial para Python está **chegando em breve**. Até lá, use a [API](/api-reference/introduction) diretamente. Ela é JSON puro sobre HTTPS, então qualquer cliente HTTP funciona.
 </Note>
 
-## Using the API from Python
+## Usando a API com Python
 
-Install [`requests`](https://pypi.org/project/requests/) and send your API Key as a Bearer token. See [Authentication](/api-reference/authentication) to generate one.
+Instale o [`requests`](https://pypi.org/project/requests/) e envie sua API Key como token Bearer. Veja [Autenticação](/api-reference/authentication) para gerar uma.
 
 ```bash
 pip install requests
@@ -40,12 +40,12 @@ for app in request("GET", "/apps")["applications"]:
 ```
 
 <Danger type="alert">
-  Dont put your API Key directly in your code. Load it from an environment variable.
+  Não coloque sua API Key direto no código. Leia-a de uma variável de ambiente.
 </Danger>
 
-## Handling errors
+## Tratando erros
 
-Errors come with the matching HTTP status and a JSON body with an `error` field. Use the status in your code, not the message. `raise_for_status()` turns `4xx` and `5xx` into an exception:
+Os erros vêm com o status HTTP correspondente e um corpo JSON com o campo `error`. Use o status no seu código, não a mensagem. O `raise_for_status()` transforma `4xx` e `5xx` em uma exceção:
 
 ```python
 try:
@@ -58,13 +58,13 @@ except requests.HTTPError as error:
         print(error.response.json().get("error"))
 ```
 
-See [errors](/api-reference/introduction#errors) and the [rate limits](/api-reference/api-limits).
+Veja os [erros](/api-reference/introduction#erros) e os [limites de requisições](/api-reference/api-limits).
 
 <Columns cols={2}>
-  <Card title="Client" icon="code" href="/sdk/python/client">
-    A ready-to-copy client with one method per endpoint, pagination, databases and retry on `429`.
+  <Card title="Cliente" icon="code" href="/sdk/python/client">
+    Um cliente pronto para copiar, com um método por endpoint, paginação, bancos e nova tentativa em `429`.
   </Card>
-  <Card title="API reference" icon="book" href="/api-reference/introduction">
-    Every endpoint, with its parameters and responses.
+  <Card title="Referência da API" icon="book" href="/api-reference/introduction">
+    Todos os endpoints, com seus parâmetros e respostas.
   </Card>
 </Columns>

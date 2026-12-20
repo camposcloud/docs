@@ -3591,7 +3591,7 @@
         "tags": [
           "Applications"
         ],
-        "description": "The runtimes an application can run on and the versions of each, as the dashboard offers them. Use `key` as `runtimeEnvironment` and a version's `id` as `runtimeVersion` in [`POST /v1/apps/{appId}/update`](/api-reference/endpoint/v1/applications/update).",
+        "description": "The runtimes an application can run on and the versions of each, as the dashboard offers them. Use `key` as `runtimeEnvironment` and a version's `id` as `runtimeVersion` in [`POST /v1/apps/{appId}/update`](/en/api-reference/endpoint/v1/applications/update).",
         "responses": {
           "200": {
             "description": "The runtimes.",
@@ -4116,7 +4116,7 @@
         "tags": [
           "Databases"
         ],
-        "description": "Streams the console of a database in real time, **read-only**, with the same events as [`GET /v1/apps/{appId}/logs`](/api-reference/endpoint/v1/applications/logs) (`ready`, `clear`, `log`, `status`, `end`). The owner can open it, and team members with `canSeeDatabaseCredentials`: the console of a database shows users, connections and sometimes queries.",
+        "description": "Streams the console of a database in real time, **read-only**, with the same events as [`GET /v1/apps/{appId}/logs`](/en/api-reference/endpoint/v1/applications/logs) (`ready`, `clear`, `log`, `status`, `end`). The owner can open it, and team members with `canSeeDatabaseCredentials`: the console of a database shows users, connections and sometimes queries.",
         "parameters": [
           {
             "name": "databaseId",
@@ -5980,7 +5980,7 @@
           },
           "suspension": {
             "type": "object",
-            "description": "Present while `status` is `suspended`: the CamposCloud team turned the application off. A suspended application cannot be started or changed, but its files can still be listed and downloaded. See [Why an application stopped](/guides/why-an-application-stopped).",
+            "description": "Present while `status` is `suspended`: the CamposCloud team turned the application off. A suspended application cannot be started or changed, but its files can still be listed and downloaded. See [Why an application stopped](/en/guides/why-an-application-stopped).",
             "properties": {
               "active": {
                 "type": "boolean",
@@ -6001,7 +6001,7 @@
           },
           "shutdownNotice": {
             "type": "object",
-            "description": "Present when the platform turned the application off by itself because it sent too many requests. It is removed when the application is started or restarted again. See [Why an application stopped](/guides/why-an-application-stopped).",
+            "description": "Present when the platform turned the application off by itself because it sent too many requests. It is removed when the application is started or restarted again. See [Why an application stopped](/en/guides/why-an-application-stopped).",
             "properties": {
               "kind": {
                 "type": "string",

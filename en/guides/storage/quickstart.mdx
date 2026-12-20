@@ -1,0 +1,87 @@
+---
+title: 'Upload your first file'
+description: 'From an access token to an image online, in the dashboard or through the API.'
+icon: 'rocket'
+---
+
+## In the dashboard
+
+1. Open [Storage](https://camposcloud.com/dashboard/storage).
+2. Choose **Private** or **Public** and drag the files onto the page.
+3. In the file's menu, use **Copy link** (public) or **Create temporary link** (private).
+
+## Through the API
+
+<Steps>
+  <Step title="Create an access token">
+    Follow the [authentication](/en/api-reference/authentication) page and keep the token in the `CAMPOSCLOUD_TOKEN` environment variable.
+  </Step>
+  <Step title="Upload the file">
+    The body of the request is the file itself, not a form.
+
+    <CodeGroup>
+```bash cURL
+curl -X PUT "https://storage.camposcloud.com/v1/objects?path=photos/cat.png&visibility=public" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN" \
+  --data-binary @cat.png
+```
+
+```js Node.js
+import { readFile } from "node:fs/promises";
+
+const query = new URLSearchParams({ path: "photos/cat.png", visibility: "public" });
+const response = await fetch(`https://storage.camposcloud.com/v1/objects?${query}`, {
+  method: "PUT",
+  headers: { Authorization: `Bearer ${process.env.CAMPOSCLOUD_TOKEN}` },
+  body: await readFile("cat.png"),
+});
+
+const file = await response.json();
+if (!response.ok) throw new Error(`${file.code}: ${file.error}`);
+console.log(file.url);
+```
+
+```python Python
+import os
+import requests
+
+with open("cat.png", "rb") as photo:
+    response = requests.put(
+        "https://storage.camposcloud.com/v1/objects",
+        params={"path": "photos/cat.png", "visibility": "public"},
+        headers={"Authorization": f"Bearer {os.environ['CAMPOSCLOUD_TOKEN']}"},
+        data=photo.read(),
+    )
+
+response.raise_for_status()
+print(response.json()["url"])
+```
+    </CodeGroup>
+  </Step>
+  <Step title="Open the link">
+    The response has the address in `url`:
+
+    ```json
+    {
+      "id": "public/photos/cat.png",
+      "path": "photos/cat.png",
+      "visibility": "public",
+      "size": 48213,
+      "content_type": "image/png",
+      "url": "https://camposfiles.cloud/0123456789abcdef/photos/cat.png",
+      "replaced": false
+    }
+    ```
+  </Step>
+</Steps>
+
+<Danger type="alert">
+  The token gives access to your account. Use it only on the server, never in the code of a page or of an app.
+</Danger>
+
+## After that
+
+- **List:** [`GET /v1/objects`](/en/api-reference/endpoint/v1/storage/listObjects)
+- **Rename, move or copy:** [`POST /v1/objects/copy`](/en/api-reference/endpoint/v1/storage/copyObject)
+- **Delete:** [`DELETE /v1/objects`](/en/api-reference/endpoint/v1/storage/deleteObjects)
+- **Files above 100 MB:** [upload in parts](/en/guides/storage/uploading#large-files-in-parts)
