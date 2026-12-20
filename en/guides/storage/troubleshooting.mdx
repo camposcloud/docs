@@ -1,0 +1,61 @@
+---
+title: 'Campos Storage errors'
+description: 'Every error code of the API, its cause and what to do.'
+icon: 'life-ring'
+---
+
+Every error comes in JSON, with a text in `error` and a code in `code`. Use `code` in your program: it does not change.
+
+```json
+{
+  "error": "The account's storage is full. Delete files or get more space.",
+  "code": "STORAGE_QUOTA_EXCEEDED"
+}
+```
+
+## Access
+
+| Status | `code` | What to do |
+| --- | --- | --- |
+| `401` | `MISSING_TOKEN` | Send the `Authorization: Bearer <token>` header. |
+| `401` | `INVALID_TOKEN` | The token expired, was revoked or is incomplete. Create another one. |
+| `403` | `STORAGE_NOT_AVAILABLE` | Campos Storage is not open for your account yet. |
+| `403` | `PLAN_INACTIVE` | The plan ended. Renew it to upload again. |
+| `403` | `UPGRADE_REQUIRED` | The plan does not include this, such as public files in the free trial. |
+| `403` | `TEAM_PERMISSION` | Ask whoever manages the team for the permission. |
+| `404` | `TEAM_NOT_FOUND` | The team does not exist or you are not in it. |
+| `503` | `AUTHORIZATION_UNAVAILABLE` | Try again in 5 seconds. |
+
+A revoked token may keep working for up to 1 minute.
+
+## Uploads
+
+| Status | `code` | What to do |
+| --- | --- | --- |
+| `400` | `INVALID_PATH` | Check the [rules for names](/en/guides/storage/uploading#names). |
+| `400` | `BLOCKED_FILE_TYPE` | Programs and installers are not accepted. A `.zip` is. |
+| `400` | `CHECKSUM_MISMATCH` | The file arrived different. Upload it again. |
+| `400` | `INCOMPLETE_BODY` | The connection dropped halfway. Upload it again. |
+| `400` | `INVALID_PART` | Every part must have the same size, except the last one. |
+| `403` | `STORAGE_QUOTA_EXCEEDED` | The space ran out. [See your usage](/en/guides/storage/plans-and-usage). |
+| `404` | `UPLOAD_NOT_FOUND` | The upload in parts has finished, was canceled or stayed idle for 24 hours. |
+| `409` | `OBJECT_ALREADY_EXISTS` | Use another name or send `overwrite=true`. |
+| `411` | `MISSING_CONTENT_LENGTH` | Send the size of the body. It happens when you send a stream of unknown size. |
+| `413` | `FILE_TOO_LARGE` | Above 100 MB, upload in parts. Each part has up to 32 MB. |
+| `429` | `TOO_MANY_OPEN_UPLOADS` | Finish or cancel one of the 32 open uploads. |
+
+## Files
+
+| Status | `code` | What to do |
+| --- | --- | --- |
+| `400` | `INVALID_OBJECT` | The id has the visibility in front: `private/reports/2026.pdf`. |
+| `403` | `OBJECT_BLOCKED` | Our team took the file down. Contact support on [Discord](https://discord.gg/qKE6mmX47K). |
+| `404` | `OBJECT_NOT_FOUND` | Check the visibility: `public/a.png` and `private/a.png` are different files. |
+
+## Common questions
+
+**I replaced the image and the site shows the old one.** The browser kept the previous one. Use a new name or a [shorter cache](/en/guides/storage/serving-files#cache).
+
+**The public link answers 404.** The file is private, was renamed or the plan is not active.
+
+**My HTML downloads instead of opening.** That is on purpose: Campos Storage does not host pages. For a site, [deploy an application](/en/guides/deploying-an-application).

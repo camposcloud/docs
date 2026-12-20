@@ -1,0 +1,10 @@
+---
+title: '/v1/objects'
+sidebarTitle: 'Enviar arquivo'
+description: 'Envia um arquivo de até 100 MB. O corpo do pedido é o próprio arquivo.'
+openapi: 'api-reference/storage-openapi.pt-BR.json PUT /v1/objects'
+---
+
+<Note>
+  O tipo do arquivo sai da extensão do nome, e o cabeçalho `Content-Type` é ignorado. Para arquivos maiores que 100 MB, use o [envio em partes](/guides/storage/uploading#arquivos-grandes-em-partes).
+</Note>

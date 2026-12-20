@@ -34,6 +34,17 @@
                 ]
               },
               {
+                "group": "Campos Storage",
+                "pages": [
+                  "guides/storage/overview",
+                  "guides/storage/quickstart",
+                  "guides/storage/uploading",
+                  "guides/storage/serving-files",
+                  "guides/storage/plans-and-usage",
+                  "guides/storage/troubleshooting"
+                ]
+              },
+              {
                 "group": "Operar",
                 "pages": [
                   "guides/why-an-application-stopped",
@@ -134,6 +145,25 @@
                       "api-reference/endpoint/v1/teams/memberRole",
                       "api-reference/endpoint/v1/teams/removeMember"
                     ]
+                  },
+                  {
+                    "group": "Campos Storage",
+                    "pages": [
+                      "api-reference/endpoint/v1/storage/putObject",
+                      "api-reference/endpoint/v1/storage/listObjects",
+                      "api-reference/endpoint/v1/storage/objectInfo",
+                      "api-reference/endpoint/v1/storage/downloadObject",
+                      "api-reference/endpoint/v1/storage/updateObjects",
+                      "api-reference/endpoint/v1/storage/copyObject",
+                      "api-reference/endpoint/v1/storage/deleteObjects",
+                      "api-reference/endpoint/v1/storage/openUpload",
+                      "api-reference/endpoint/v1/storage/uploadPart",
+                      "api-reference/endpoint/v1/storage/uploadStatus",
+                      "api-reference/endpoint/v1/storage/completeUpload",
+                      "api-reference/endpoint/v1/storage/listUploads",
+                      "api-reference/endpoint/v1/storage/abortUpload",
+                      "api-reference/endpoint/v1/storage/usage"
+                    ]
                   }
                 ]
               }
@@ -195,6 +225,17 @@
                 "pages": [
                   "en/guides/deploying-an-application",
                   "en/guides/databases"
+                ]
+              },
+              {
+                "group": "Campos Storage",
+                "pages": [
+                  "en/guides/storage/overview",
+                  "en/guides/storage/quickstart",
+                  "en/guides/storage/uploading",
+                  "en/guides/storage/serving-files",
+                  "en/guides/storage/plans-and-usage",
+                  "en/guides/storage/troubleshooting"
                 ]
               },
               {
@@ -297,6 +338,25 @@
                       "en/api-reference/endpoint/v1/teams/updateMember",
                       "en/api-reference/endpoint/v1/teams/memberRole",
                       "en/api-reference/endpoint/v1/teams/removeMember"
+                    ]
+                  },
+                  {
+                    "group": "Campos Storage",
+                    "pages": [
+                      "en/api-reference/endpoint/v1/storage/putObject",
+                      "en/api-reference/endpoint/v1/storage/listObjects",
+                      "en/api-reference/endpoint/v1/storage/objectInfo",
+                      "en/api-reference/endpoint/v1/storage/downloadObject",
+                      "en/api-reference/endpoint/v1/storage/updateObjects",
+                      "en/api-reference/endpoint/v1/storage/copyObject",
+                      "en/api-reference/endpoint/v1/storage/deleteObjects",
+                      "en/api-reference/endpoint/v1/storage/openUpload",
+                      "en/api-reference/endpoint/v1/storage/uploadPart",
+                      "en/api-reference/endpoint/v1/storage/uploadStatus",
+                      "en/api-reference/endpoint/v1/storage/completeUpload",
+                      "en/api-reference/endpoint/v1/storage/listUploads",
+                      "en/api-reference/endpoint/v1/storage/abortUpload",
+                      "en/api-reference/endpoint/v1/storage/usage"
                     ]
                   }
                 ]

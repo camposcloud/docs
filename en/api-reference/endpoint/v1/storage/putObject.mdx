@@ -1,0 +1,10 @@
+---
+title: '/v1/objects'
+sidebarTitle: 'Upload a file'
+description: 'Uploads a file of up to 100 MB. The body of the request is the file itself.'
+openapi: 'api-reference/storage-openapi.json PUT /v1/objects'
+---
+
+<Note>
+  The file's type comes from the extension in its name, and the `Content-Type` header is ignored. For files above 100 MB, use an [upload in parts](/en/guides/storage/uploading#large-files-in-parts).
+</Note>

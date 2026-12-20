@@ -68,3 +68,4 @@ When a limit is exceeded the API answers with the status `429` and a JSON body w
 - **File content**: `POST /v1/apps/{appId}/files/create` accepts a request body of at most 100 KB. Use the upload endpoint for larger files.
 - **Paths per request**: deleting and moving files accept at most 50 paths per request.
 - **Teams**: an account can own at most 10 teams, and a team name can have at most 50 characters.
+- **Campos Storage**: a request uploads up to 100 MB, and each part of an upload in parts has up to 32 MB. The space is the one of your [plan](/en/guides/storage/plans-and-usage).

@@ -1,0 +1,39 @@
+---
+title: 'Plans and usage'
+description: 'How much space each plan has, extra space, and what happens when it runs out or the plan ends.'
+icon: 'gauge'
+---
+
+Campos Storage comes with the plan, with no charge for downloads. 1 GB is 1,000,000,000 bytes.
+
+| Plan | Space | Public files |
+| --- | --- | --- |
+| Free trial | 500 MB | No |
+| Starter | 5 GB | Yes |
+| Hobby | 10 GB | Yes |
+| Standard | 20 GB | Yes |
+| Pro | 40 GB | Yes |
+| Business (Empresarial) | 5 GB per GB of RAM | Yes |
+
+Your teams' files count towards your space.
+
+## Extra space
+
+In the **Business** plan (Empresarial), pick more space on the [plans page](https://camposcloud.com/en/plans), together with the memory. It comes in packs of 50 GB for R$ 10.00 per month each, up to 5,000 GB. They are paid with the plan, get the same discount for longer periods and renew with it.
+
+## See your usage
+
+The meter is at the top of the [Storage](https://camposcloud.com/dashboard/storage) tab. Through the API, use [`GET /v1/usage`](/en/api-reference/endpoint/v1/storage/usage).
+
+## When the space runs out
+
+New uploads are refused with `403` and `STORAGE_QUOTA_EXCEEDED`. Existing files keep opening. Delete files or change plans to upload again.
+
+## When the plan ends
+
+| Moment | What happens |
+| --- | --- |
+| During the grace period | Files stay online and can be deleted, but nothing new is accepted |
+| After the grace period | No file opens, not even public ones |
+
+Renew before the end of the [grace period](/en/guides/why-an-application-stopped#plan-ended).

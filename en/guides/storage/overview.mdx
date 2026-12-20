@@ -1,0 +1,57 @@
+---
+title: 'Campos Storage'
+description: 'Keep your projects'' files and serve them by link, without using the application''s disk.'
+icon: 'box-archive'
+---
+
+Campos Storage keeps files outside your applications: images, videos, attachments, reports, backups. They stay there when the application restarts, is updated or is deleted, and several applications can use the same ones.
+
+<Info>
+  Campos Storage is being opened gradually. If the **Storage** tab is not in your dashboard yet, the API answers `403` with the code `STORAGE_NOT_AVAILABLE`.
+</Info>
+
+## Public and private
+
+Each file is one of these two kinds, and you can change it later.
+
+| | Private (default) | Public |
+| --- | --- | --- |
+| Who can open it | Only those with a temporary link you created | Anyone with the address |
+| Address | Expires after 1 minute to 24 hours | Does not expire |
+| Good for | Backups, reports, documents, customer attachments | Site images, avatars, videos, downloads |
+
+<Warning>
+  Never make a document, a password or customer data public. Anyone can pass a public address on.
+</Warning>
+
+## The path and the id
+
+- The **path** is the file's name with its folders: `photos/cat.png`. A folder exists while there is a file inside it.
+- The **id** joins the visibility and the path: `public/photos/cat.png`. It is what you send to read, change or delete a file.
+
+The same path can exist as public and as private. They are two different files.
+
+## Team files
+
+Each team has its own space, separate from your files and from other teams, and it uses the owner's quota. In the API, add `team=<team id>`. Members need the permission to see or manage the files.
+
+## Storage or the application's disk
+
+| Use Campos Storage | Use the application's disk |
+| --- | --- |
+| Files sent by users | The code and the files that ship with it |
+| Anything that needs a link | Temporary files |
+| What two applications share | Cache that can be rebuilt |
+
+For data that changes all the time, like SQLite, use a [database](/en/guides/databases).
+
+## Next steps
+
+<Columns cols={2}>
+  <Card title="First file" icon="rocket" href="/en/guides/storage/quickstart">
+    From the token to the link in a few minutes.
+  </Card>
+  <Card title="Plans and usage" icon="gauge" href="/en/guides/storage/plans-and-usage">
+    How much space each plan has and what happens when it runs out.
+  </Card>
+</Columns>

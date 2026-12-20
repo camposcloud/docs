@@ -1,0 +1,1911 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Campos Storage",
+    "version": "1.0.0",
+    "description": "Guarda arquivos e os entrega por link."
+  },
+  "servers": [
+    {
+      "url": "https://storage.camposcloud.com"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/objects": {
+      "put": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Envia um arquivo de até 100 MB. O corpo do pedido é o próprio arquivo.",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "description": "O caminho do arquivo, com pastas se quiser. Sem `/` no começo ou no fim.",
+            "schema": {
+              "type": "string",
+              "maxLength": 900,
+              "example": "photos/cat.png"
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "required": false,
+            "description": "Quem pode abrir. Sem este campo, o arquivo é privado.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ],
+              "default": "private"
+            }
+          },
+          {
+            "name": "overwrite",
+            "in": "query",
+            "required": false,
+            "description": "Com `false`, o envio é recusado se o arquivo já existir.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "random_suffix",
+            "in": "query",
+            "required": false,
+            "description": "Põe um trecho aleatório no nome, para o endereço não ser adivinhável.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "cache_control",
+            "in": "query",
+            "required": false,
+            "description": "`immutable`, `no-cache` (só no Empresarial) ou `max-age=` de 60 a 31536000. Sem este campo, o navegador guarda por 1 ano.",
+            "schema": {
+              "type": "string",
+              "example": "max-age=3600"
+            }
+          },
+          {
+            "name": "disposition",
+            "in": "query",
+            "required": false,
+            "description": "`attachment` faz o navegador sempre baixar.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "inline",
+                "attachment"
+              ]
+            }
+          },
+          {
+            "name": "checksum_sha256",
+            "in": "query",
+            "required": false,
+            "description": "O SHA-256 do arquivo, em hexadecimal. Se não bater, nada é guardado.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{64}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "O arquivo guardado. `replaced` diz se ele trocou um que já existia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Object"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "replaced": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "id": "public/photos/cat.png",
+                  "path": "photos/cat.png",
+                  "visibility": "public",
+                  "size": 48213,
+                  "content_type": "image/png",
+                  "etag": "9b2cf535f27731c974343645a3985328",
+                  "url": "https://camposfiles.cloud/0123456789abcdef/photos/cat.png",
+                  "cache_control": null,
+                  "disposition": null,
+                  "created_at": "2026-12-20T18:00:00.000Z",
+                  "replaced": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Um parâmetro é inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "The path cannot start or end with \"/\", or have \"//\".",
+                  "code": "INVALID_PATH"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Já existe um arquivo com esse caminho e `overwrite` é `false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "There is already a file with this path.",
+                  "code": "OBJECT_ALREADY_EXISTS"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "Falta o cabeçalho `Content-Length`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Send the Content-Length header.",
+                  "code": "MISSING_CONTENT_LENGTH"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O arquivo passa de 100 MB. Envie em partes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Send files above 100 MB in parts (POST /v1/uploads).",
+                  "code": "FILE_TOO_LARGE"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Lista os arquivos, até 1.000 por página.",
+        "parameters": [
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": false,
+            "description": "Só o que começa com este caminho.",
+            "schema": {
+              "type": "string",
+              "example": "photos/"
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "required": false,
+            "description": "Só os públicos ou só os privados. Sem este campo, vêm os dois.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ]
+            }
+          },
+          {
+            "name": "delimiter",
+            "in": "query",
+            "required": false,
+            "description": "Com `/`, lista uma pasta: o que está mais fundo vira `folders`. Pede também `visibility`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "/"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Quantos arquivos por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1000
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "O `cursor` da página anterior, com os mesmos filtros.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Uma página de arquivos. `cursor` é `null` na última.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "objects": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Object"
+                      }
+                    },
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Só com `delimiter`."
+                    },
+                    "cursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "example": {
+                  "objects": [
+                    {
+                      "id": "public/photos/cat.png",
+                      "path": "photos/cat.png",
+                      "visibility": "public",
+                      "size": 48213,
+                      "content_type": "image/png",
+                      "etag": "9b2cf535f27731c974343645a3985328",
+                      "url": "https://camposfiles.cloud/0123456789abcdef/photos/cat.png",
+                      "cache_control": null,
+                      "disposition": null,
+                      "created_at": "2026-12-20T18:00:00.000Z"
+                    }
+                  ],
+                  "cursor": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Um parâmetro é inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "limit must be from 1 to 1000.",
+                  "code": "INVALID_PARAMETER"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Muda a visibilidade, o cache ou a forma de abrir de até 50 arquivos.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Um arquivo. Mande `id` ou `ids`."
+                  },
+                  "ids": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "private"
+                    ]
+                  },
+                  "cache_control": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "`null` volta ao padrão."
+                  },
+                  "disposition": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "inline",
+                      "attachment",
+                      null
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "id": "private/reports/2026.pdf",
+                "visibility": "public"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "O resultado de cada arquivo. Com um só, um erro vem como a resposta inteira.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "ok": {
+                            "type": "boolean"
+                          },
+                          "object": {
+                            "$ref": "#/components/schemas/Object"
+                          },
+                          "code": {
+                            "type": "string",
+                            "description": "O motivo, quando `ok` é `false`."
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "results": [
+                    {
+                      "id": "private/reports/2026.pdf",
+                      "ok": true,
+                      "object": {
+                        "id": "public/reports/2026.pdf",
+                        "path": "reports/2026.pdf",
+                        "visibility": "public",
+                        "size": 48213,
+                        "content_type": "application/pdf",
+                        "etag": "9b2cf535f27731c974343645a3985328",
+                        "url": "https://camposfiles.cloud/0123456789abcdef/reports/2026.pdf",
+                        "cache_control": null,
+                        "disposition": null,
+                        "created_at": "2026-12-20T18:00:00.000Z"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O pedido é inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Send visibility, cache_control or disposition.",
+                  "code": "NOTHING_TO_CHANGE"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "O arquivo não existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "File not found.",
+                  "code": "OBJECT_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já existe um arquivo com esse caminho e `overwrite` é `false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "There is already a file with this path.",
+                  "code": "OBJECT_ALREADY_EXISTS"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Apaga até 100 arquivos de uma vez.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Um arquivo. Mande `id` ou `ids`."
+                  },
+                  "ids": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "ids": [
+                  "public/photos/cat.png",
+                  "private/old.zip"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "O que foi apagado e o que não existia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "not_found": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "deleted": [
+                    "public/photos/cat.png"
+                  ],
+                  "not_found": [
+                    "private/old.zip"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O pedido é inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Send at most 100 files at a time.",
+                  "code": "TOO_MANY_OBJECTS"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "O arquivo não existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "File not found.",
+                  "code": "OBJECT_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/objects/info": {
+      "get": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Mostra os dados de um arquivo.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "O id do arquivo: a visibilidade e o caminho.",
+            "schema": {
+              "type": "string",
+              "example": "private/reports/2026.pdf"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "O arquivo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Object"
+                },
+                "example": {
+                  "id": "private/reports/2026.pdf",
+                  "path": "reports/2026.pdf",
+                  "visibility": "private",
+                  "size": 48213,
+                  "content_type": "application/pdf",
+                  "etag": "9b2cf535f27731c974343645a3985328",
+                  "url": null,
+                  "cache_control": null,
+                  "disposition": null,
+                  "created_at": "2026-12-20T18:00:00.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "O arquivo não existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "File not found.",
+                  "code": "OBJECT_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/objects/download": {
+      "get": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Leva ao endereço do arquivo. Para um privado, cria um link temporário.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "O id do arquivo: a visibilidade e o caminho.",
+            "schema": {
+              "type": "string",
+              "example": "private/reports/2026.pdf"
+            }
+          },
+          {
+            "name": "expires",
+            "in": "query",
+            "required": false,
+            "description": "Por quantos segundos o link vale: de 1 minuto a 24 horas.",
+            "schema": {
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 86400,
+              "default": 3600
+            }
+          },
+          {
+            "name": "redirect",
+            "in": "query",
+            "required": false,
+            "description": "Com `false`, devolve o link em JSON em vez de redirecionar.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          {
+            "name": "disposition",
+            "in": "query",
+            "required": false,
+            "description": "`attachment` faz o navegador baixar.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "inline",
+                "attachment"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "O link, com `redirect=false`. `expires_at` é `null` quando o endereço é o público, que não vence.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    },
+                    "expires_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time"
+                    },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "public",
+                        "private"
+                      ]
+                    },
+                    "size": {
+                      "type": "integer"
+                    },
+                    "content_type": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "url": "https://camposfiles.cloud/d/eyJhIjoi...",
+                  "expires_at": "2026-12-20T19:00:00.000Z",
+                  "visibility": "private",
+                  "size": 48213,
+                  "content_type": "application/pdf"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redireciona para o arquivo."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "O arquivo não existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "File not found.",
+                  "code": "OBJECT_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/objects/copy": {
+      "post": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Copia, move ou renomeia um arquivo.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "source",
+                  "destination"
+                ],
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "description": "O id do arquivo de origem."
+                  },
+                  "destination": {
+                    "type": "object",
+                    "required": [
+                      "path"
+                    ],
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "maxLength": 900,
+                        "example": "photos/cat.png",
+                        "description": "O caminho do arquivo, com pastas se quiser. Sem `/` no começo ou no fim."
+                      },
+                      "visibility": {
+                        "type": "string",
+                        "enum": [
+                          "public",
+                          "private"
+                        ],
+                        "description": "Sem este campo, fica como a origem."
+                      },
+                      "random_suffix": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Põe um trecho aleatório no nome, para o endereço não ser adivinhável."
+                      },
+                      "cache_control": {
+                        "type": "string",
+                        "example": "max-age=3600",
+                        "description": "`immutable`, `no-cache` (só no Empresarial) ou `max-age=` de 60 a 31536000. Sem este campo, o navegador guarda por 1 ano."
+                      },
+                      "disposition": {
+                        "type": "string",
+                        "enum": [
+                          "inline",
+                          "attachment"
+                        ],
+                        "description": "`attachment` faz o navegador sempre baixar."
+                      }
+                    }
+                  },
+                  "move": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Com `true`, a origem deixa de existir."
+                  },
+                  "overwrite": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              },
+              "example": {
+                "source": "private/drafts/logo.png",
+                "destination": {
+                  "path": "brand/logo.png",
+                  "visibility": "public"
+                },
+                "move": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "O arquivo novo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Object"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "moved": {
+                          "type": "boolean"
+                        },
+                        "replaced": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "id": "public/brand/logo.png",
+                  "path": "brand/logo.png",
+                  "visibility": "public",
+                  "size": 48213,
+                  "content_type": "image/png",
+                  "etag": "9b2cf535f27731c974343645a3985328",
+                  "url": "https://camposfiles.cloud/0123456789abcdef/brand/logo.png",
+                  "cache_control": null,
+                  "disposition": null,
+                  "created_at": "2026-12-20T18:00:00.000Z",
+                  "moved": true,
+                  "replaced": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O pedido é inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "The source and the destination are the same file.",
+                  "code": "SAME_OBJECT"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "O arquivo não existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "File not found.",
+                  "code": "OBJECT_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já existe um arquivo com esse caminho e `overwrite` é `false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "There is already a file with this path.",
+                  "code": "OBJECT_ALREADY_EXISTS"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Arquivos acima de 4,9 GiB podem ser movidos, mas não copiados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Files above 4.9 GiB can be moved, but not copied.",
+                  "code": "FILE_TOO_LARGE"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/uploads": {
+      "post": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Abre um envio em partes, para arquivos grandes.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "maxLength": 900,
+                    "example": "photos/cat.png",
+                    "description": "O caminho do arquivo, com pastas se quiser. Sem `/` no começo ou no fim."
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "private"
+                    ],
+                    "default": "private",
+                    "description": "Quem pode abrir. Sem este campo, o arquivo é privado."
+                  },
+                  "overwrite": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Com `false`, o envio é recusado se o arquivo já existir."
+                  },
+                  "random_suffix": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Põe um trecho aleatório no nome, para o endereço não ser adivinhável."
+                  },
+                  "cache_control": {
+                    "type": "string",
+                    "example": "max-age=3600",
+                    "description": "`immutable`, `no-cache` (só no Empresarial) ou `max-age=` de 60 a 31536000. Sem este campo, o navegador guarda por 1 ano."
+                  },
+                  "disposition": {
+                    "type": "string",
+                    "enum": [
+                      "inline",
+                      "attachment"
+                    ],
+                    "description": "`attachment` faz o navegador sempre baixar."
+                  }
+                }
+              },
+              "example": {
+                "path": "backups/db.sql.gz"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "O envio aberto, com o tamanho aceito para cada parte.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "upload": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "public",
+                        "private"
+                      ]
+                    },
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "part": {
+                      "type": "object",
+                      "properties": {
+                        "min_size": {
+                          "type": "integer"
+                        },
+                        "max_size": {
+                          "type": "integer"
+                        },
+                        "max_parts": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "upload": "5f1d7a84db5a4b0e9b1f3c2d4e6f8a90",
+                  "id": "private/backups/db.sql.gz",
+                  "path": "backups/db.sql.gz",
+                  "visibility": "private",
+                  "url": null,
+                  "part": {
+                    "min_size": 5242880,
+                    "max_size": 33554432,
+                    "max_parts": 2048
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O pedido é inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Programs and installers are not accepted.",
+                  "code": "BLOCKED_FILE_TYPE"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Já existe um arquivo com esse caminho e `overwrite` é `false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "There is already a file with this path.",
+                  "code": "OBJECT_ALREADY_EXISTS"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Há 32 envios abertos na conta. Conclua ou cancele um.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Too many uploads open. Finish or cancel one of them.",
+                  "code": "TOO_MANY_OPEN_UPLOADS"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Lista os envios em partes ainda abertos.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Os envios abertos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uploads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "upload": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "received": {
+                            "type": "integer"
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "uploads": [
+                    {
+                      "upload": "5f1d7a84db5a4b0e9b1f3c2d4e6f8a90",
+                      "id": "private/backups/db.sql.gz",
+                      "received": 16777216,
+                      "created_at": "2026-12-20T18:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/uploads/{upload}/parts/{part}": {
+      "put": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Envia uma parte. O corpo do pedido é o trecho do arquivo.",
+        "parameters": [
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "description": "O `upload` devolvido ao abrir o envio.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "name": "part",
+            "in": "path",
+            "required": true,
+            "description": "O número da parte, de 1 a 2048.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2048
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A parte recebida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "part": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    },
+                    "etag": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "part": 1,
+                  "size": 16777216,
+                  "etag": "b6d81b360a5672d80c27430f39153e2c"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O pedido é inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "The part is empty.",
+                  "code": "EMPTY_PART"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "O envio não existe, já terminou ou foi cancelado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Upload not found, finished or canceled.",
+                  "code": "UPLOAD_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "A parte passa de 32 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "A part can have at most 32 MB.",
+                  "code": "FILE_TOO_LARGE"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/uploads/{upload}": {
+      "get": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Mostra as partes já recebidas, para retomar um envio.",
+        "parameters": [
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "description": "O `upload` devolvido ao abrir o envio.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "O envio e as partes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "upload": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "parts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "integer"
+                          },
+                          "size": {
+                            "type": "integer"
+                          },
+                          "etag": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "received": {
+                      "type": "integer",
+                      "description": "Bytes recebidos até agora."
+                    }
+                  }
+                },
+                "example": {
+                  "upload": "5f1d7a84db5a4b0e9b1f3c2d4e6f8a90",
+                  "id": "private/backups/db.sql.gz",
+                  "parts": [
+                    {
+                      "part": 1,
+                      "size": 16777216,
+                      "etag": "b6d81b360a5672d80c27430f39153e2c"
+                    }
+                  ],
+                  "received": 16777216
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "O envio não existe, já terminou ou foi cancelado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Upload not found, finished or canceled.",
+                  "code": "UPLOAD_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Cancela um envio e apaga as partes recebidas.",
+        "parameters": [
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "description": "O `upload` devolvido ao abrir o envio.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "O envio cancelado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "upload": {
+                      "type": "string"
+                    },
+                    "aborted": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "example": {
+                  "upload": "5f1d7a84db5a4b0e9b1f3c2d4e6f8a90",
+                  "aborted": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "O envio não existe, já terminou ou foi cancelado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Upload not found, finished or canceled.",
+                  "code": "UPLOAD_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/uploads/{upload}/complete": {
+      "post": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Junta as partes e cria o arquivo.",
+        "parameters": [
+          {
+            "name": "upload",
+            "in": "path",
+            "required": true,
+            "description": "O `upload` devolvido ao abrir o envio.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "O arquivo guardado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Object"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "replaced": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "id": "private/backups/db.sql.gz",
+                  "path": "backups/db.sql.gz",
+                  "visibility": "private",
+                  "size": 41943040,
+                  "content_type": "application/gzip",
+                  "etag": "9b2cf535f27731c974343645a3985328",
+                  "url": null,
+                  "cache_control": null,
+                  "disposition": null,
+                  "created_at": "2026-12-20T18:00:00.000Z",
+                  "replaced": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "As partes não podem ser juntadas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "The parts could not be joined. Every part must have the same size, except the last one.",
+                  "code": "INVALID_PART"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "O envio não existe, já terminou ou foi cancelado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Upload not found, finished or canceled.",
+                  "code": "UPLOAD_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já existe um arquivo com esse caminho e `overwrite` é `false`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "There is already a file with this path.",
+                  "code": "OBJECT_ALREADY_EXISTS"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/usage": {
+      "get": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Mostra o espaço usado, a cota e os limites do plano.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "O uso, em bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "read_only",
+                        "off"
+                      ],
+                      "description": "`read_only`: o plano venceu e está na carência, então nada novo entra."
+                    },
+                    "quota": {
+                      "type": "integer"
+                    },
+                    "used": {
+                      "type": "integer",
+                      "description": "De toda a conta, com os times."
+                    },
+                    "reserved": {
+                      "type": "integer",
+                      "description": "Separado para envios em andamento."
+                    },
+                    "available": {
+                      "type": "integer"
+                    },
+                    "here": {
+                      "type": "object",
+                      "description": "Só deste espaço: o pessoal ou o do time.",
+                      "properties": {
+                        "used": {
+                          "type": "integer"
+                        },
+                        "objects": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "limits": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                },
+                "example": {
+                  "state": "active",
+                  "quota": 20000000000,
+                  "used": 1250000000,
+                  "reserved": 0,
+                  "available": 18750000000,
+                  "here": {
+                    "used": 1250000000,
+                    "objects": 342
+                  },
+                  "limits": {
+                    "publicFiles": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "O seu token de acesso da CamposCloud, enviado como `Authorization: Bearer <token>`."
+      }
+    },
+    "parameters": {
+      "team": {
+        "name": "team",
+        "in": "query",
+        "required": false,
+        "description": "O ID de um time, para usar os arquivos dele em vez dos seus.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{24}$"
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "Um código que não muda. Use este campo no seu código, e não o texto."
+          }
+        }
+      },
+      "Object": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "A visibilidade e o caminho, juntos. É o que as outras rotas pedem."
+          },
+          "path": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ]
+          },
+          "size": {
+            "type": "integer",
+            "description": "Em bytes."
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "etag": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "O endereço público. `null` num arquivo privado."
+          },
+          "cache_control": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disposition": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "blocked": {
+            "type": "boolean",
+            "description": "Só aparece quando a equipe tirou o arquivo do ar."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "O token falta, é inválido, venceu ou foi revogado.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Invalid, expired or revoked token.",
+              "code": "INVALID_TOKEN"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "A conta ou o token não pode fazer isto. Veja os [códigos de erro](/guides/storage/troubleshooting).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "The account's storage is full. Delete files or get more space.",
+              "code": "STORAGE_QUOTA_EXCEEDED"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Não deu para conferir o token agora. Tente de novo em alguns segundos.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Could not check the token right now. Try again in a moment.",
+              "code": "AUTHORIZATION_UNAVAILABLE"
+            }
+          }
+        }
+      }
+    }
+  }
+}
