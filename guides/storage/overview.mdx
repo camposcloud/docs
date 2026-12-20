@@ -6,6 +6,8 @@ icon: 'box-archive'
 
 O Campos Storage guarda arquivos fora das suas aplicações: imagens, vídeos, anexos, relatórios, backups. Eles continuam lá quando a aplicação reinicia, é atualizada ou apagada, e várias aplicações podem usar os mesmos.
 
+Você usa pelo painel, pela API REST ou por qualquer ferramenta [compatível com S3](/guides/storage/s3), como o aws-cli, o boto3 e o rclone.
+
 ## Públicos e privados
 
 Cada arquivo é de um destes dois tipos, e você pode mudar depois.
@@ -49,5 +51,8 @@ Para dados que mudam o tempo todo, como um SQLite, use um [banco de dados](/guid
   </Card>
   <Card title="Planos e uso" icon="gauge" href="/guides/storage/plans-and-usage">
     Quanto espaço cada plano tem e o que acontece quando acaba.
+  </Card>
+  <Card title="Compatível com S3" icon="plug" href="/guides/storage/s3">
+    Use o aws-cli, o boto3, o SDK da AWS e o rclone.
   </Card>
 </Columns>
