@@ -1,0 +1,128 @@
+---
+title: 'Rules and expiry'
+description: 'Limit types and size per folder, delete old files automatically, give a file an expiry date and keep metadata.'
+icon: 'sliders'
+---
+
+## Folder rules
+
+A rule applies to a folder and the folders inside it. It can:
+
+| Field | What it does |
+| --- | --- |
+| `types` | Accepts only these extensions, like `["png", "jpg"]`. From 1 to 50. Case and a leading dot are ignored. |
+| `max_size` | Refuses files larger than this many bytes. Up to 10 GiB. |
+| `expire_days` | Deletes by itself the files uploaded more than this many days ago. From 1 to 1,825. See [automatic cleanup](#automatic-cleanup). |
+
+Each rule needs at least one of these three, and also has:
+
+- `prefix`: the folder, ending in `/`, like `photos/`. Empty applies to the whole space.
+- `visibility`: `public` or `private` to apply to one kind of file only. `null` applies to both.
+
+**In the dashboard**, open the folder and use **Rules**, next to the search. The rule created there applies to the folder's public and private files.
+
+**Through the API**, [`GET /v1/rules`](/en/api-reference/endpoint/v1/storage/listRules) lists the space's rules and [`PUT /v1/rules`](/en/api-reference/endpoint/v1/storage/putRules) replaces all of them at once:
+
+```bash
+curl -X PUT "https://storage.camposcloud.com/v1/rules" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"rules": [
+    {"prefix": "photos/", "types": ["png", "jpg", "webp"], "max_size": 5000000},
+    {"prefix": "temp/", "expire_days": 7}
+  ]}'
+```
+
+<Warning>
+  `PUT /v1/rules` replaces **all** the space's rules. Send the whole list, with the ones that should stay. An empty list deletes all of them.
+</Warning>
+
+There cannot be two rules with the same folder and the same visibility. Each request takes up to 100 rules.
+
+### Which rule applies
+
+Each file follows a single rule: the one of the deepest folder. For `photos/2026/a.png`, a rule for `photos/2026/` wins over one for `photos/`, and both win over a rule for the whole space. In the same folder, the rule with the file's visibility wins over the one that applies to both.
+
+### When types and size are checked
+
+On upload (through the API, in parts or through [S3](/en/guides/storage/s3)), on copy, on move and when the visibility changes. Files that were already in the folder stay there.
+
+| Status | `code` | Why |
+| --- | --- | --- |
+| `400` | `RULE_FILE_TYPE` | The folder does not accept this type of file. |
+| `413` | `RULE_FILE_TOO_LARGE` | The file is over the folder's `max_size`. |
+
+Through S3, the answer is `AccessDenied` for the type and `EntityTooLarge` for the size.
+
+### How many rules each plan has
+
+| Plan | Rules |
+| --- | --- |
+| Free trial | 1 |
+| Starter, Hobby and Standard | 5 |
+| Pro | 10 |
+| Business (Empresarial) | 20 |
+
+The limit is for the account, adding up your space and your teams' spaces. `GET /v1/rules` shows the limit in `max` and how many the account already uses in `used`. Above the limit, the answer is `403` with `TOO_MANY_RULES`.
+
+## Automatic cleanup
+
+With `expire_days`, the folder's files uploaded more than this many days ago are deleted. The count goes by the upload date, and the cleanup runs every hour. Less than 7 days only in the Business plan.
+
+<Warning>
+  A deleted file does not come back. Before creating the rule, see how many files it would delete right now.
+</Warning>
+
+[`GET /v1/rules/preview`](/en/api-reference/endpoint/v1/storage/previewRule) does that count without deleting anything:
+
+```bash
+curl "https://storage.camposcloud.com/v1/rules/preview?prefix=temp/&expire_days=7" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN"
+```
+
+```json
+{ "files": 128, "bytes": 734003200 }
+```
+
+In the dashboard, the same preview shows under the days field.
+
+## File expiry
+
+A file can have a date to go away by itself.
+
+| Where | How |
+| --- | --- |
+| [`PUT /v1/objects`](/en/api-reference/endpoint/v1/storage/putObject) | `expire` in the URL, in seconds |
+| [`POST /v1/uploads`](/en/api-reference/endpoint/v1/storage/openUpload) | `expire` in the body, in seconds |
+| [`PATCH /v1/objects`](/en/api-reference/endpoint/v1/storage/updateObjects) | `expire` in the body, in seconds from now. `null` removes the expiry |
+| Dashboard | **Set expiry** in the file's menu: never, 7, 30 or 90 days, or 1 year |
+
+`expire` goes from 3,600 (1 hour) to 157,680,000 (5 years). Less than 7 days only in the Business plan: in the others, the answer is `403` with `UPGRADE_REQUIRED`. Outside that range, it is `400` with `INVALID_EXPIRE`.
+
+```bash
+curl -X PATCH "https://storage.camposcloud.com/v1/objects" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"id": "private/reports/today.pdf", "expire": 2592000}'
+```
+
+The file shows the date in `expires_at`, or `null` if it does not expire. When it expires, it disappears from listings and stops opening right away, and so do its links. The hourly cleanup deletes the file for good and frees the space.
+
+## Metadata
+
+Keep your own information with the file, such as the id of a customer or an order. Only in the Pro and Business plans: in the others, the answer is `403` with `UPGRADE_REQUIRED`.
+
+- Up to 5 keys, with letters, numbers, `-` and `_`, up to 40 characters each.
+- Values are text.
+- Up to 512 bytes in all.
+
+| Where | How |
+| --- | --- |
+| [`PUT /v1/objects`](/en/api-reference/endpoint/v1/storage/putObject) | `metadata` in the URL: an encoded JSON object, like `%7B%22customer%22%3A%2242%22%7D` |
+| [`POST /v1/uploads`](/en/api-reference/endpoint/v1/storage/openUpload) | `metadata` in the body, as an object |
+| [`PATCH /v1/objects`](/en/api-reference/endpoint/v1/storage/updateObjects) | `metadata` in the body replaces all of it. `null` removes it |
+| [S3](/en/guides/storage/s3#what-works) | `x-amz-meta-*` headers |
+
+In JavaScript, build the URL value with `encodeURIComponent(JSON.stringify({ customer: "42" }))`.
+
+The file returns its metadata in `metadata`, or `null`. A copy takes the source's metadata. Outside the limits above, the answer is `400` with `INVALID_METADATA`.

@@ -17,6 +17,19 @@ Campos Storage comes with the plan, with no charge for downloads. 1 GB is 1,000,
 
 Your teams' files count towards your space.
 
+## What each plan includes
+
+| Plan | [Folder rules](/en/guides/storage/rules-and-expiry#folder-rules) | [Link password](/en/guides/storage/serving-files#password) | [Metadata](/en/guides/storage/rules-and-expiry#metadata) | Expiry and cleanup under 7 days |
+| --- | --- | --- | --- | --- |
+| Free trial | 1 | No | No | No |
+| Starter | 5 | No | No | No |
+| Hobby | 5 | No | No | No |
+| Standard | 5 | No | No | No |
+| Pro | 10 | Yes | Yes | No |
+| Business (Empresarial) | 20 | Yes | Yes | Yes |
+
+What the plan does not include is refused with `403` and `UPGRADE_REQUIRED`. [`GET /v1/usage`](/en/api-reference/endpoint/v1/storage/usage) shows the account's limits in `limits`.
+
 ## Extra space
 
 In the **Business** plan (Empresarial), pick more space on the [plans page](https://camposcloud.com/en/plans), together with the memory. It comes in packs of 50 GB for R$ 10.00 per month each, up to 5,000 GB. They are paid with the plan, get the same discount for longer periods and renew with it.

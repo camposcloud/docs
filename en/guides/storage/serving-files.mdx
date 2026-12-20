@@ -1,6 +1,6 @@
 ---
 title: 'Links and cache'
-description: 'Use a public file on your site, create temporary links and control the cache.'
+description: 'Use a public file on your site, create temporary or share links and control the cache.'
 icon: 'link'
 ---
 
@@ -29,7 +29,7 @@ curl "https://storage.camposcloud.com/v1/objects/download?id=private/reports/202
   -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN"
 ```
 
-`expires` goes from 60 to 86,400 seconds (24 hours). The default is 1 hour.
+`expires` goes from 60 to 86,400 seconds (24 hours). The default is 1 hour. For longer, with a download limit or a password, use a [share link](#share-links).
 
 The response has the `link`, which you use to revoke it.
 
@@ -37,10 +37,59 @@ The response has the `link`, which you use to revoke it.
 
 A link opens for anyone until it expires. To stop it earlier:
 
-- **Dashboard:** in **Create temporary link**, the list shows the links that still work, with **Revoke** on each one and **Revoke all**.
+- **Dashboard:** in **Share by link**, in the file's menu, the list shows the links that still work, with **Revoke** on each one and **Revoke all**. The **Links** tab shows the links of every file.
 - **API:** [`DELETE /v1/links/{link}`](/en/api-reference/endpoint/v1/storage/revokeLink) revokes one, and [`DELETE /v1/links?id=`](/en/api-reference/endpoint/v1/storage/revokeLinks) revokes every link of a file. [`GET /v1/links`](/en/api-reference/endpoint/v1/storage/listLinks) lists the ones that still work.
 
-A revoked link stops opening right away. It also stops when the file is replaced, moved, renamed or deleted: a link only opens the version of the file from when it was created.
+A revoked link stops opening right away. It also stops when the file is replaced, moved, renamed, deleted or [expires](/en/guides/storage/rules-and-expiry#file-expiry): a link only opens the version of the file from when it was created.
+
+## Share links
+
+To send a private file to someone for longer, or with a limit and a password, create a share link:
+
+```bash
+curl -X POST "https://storage.camposcloud.com/v1/shares" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"id": "private/contracts/a.pdf", "expires": 604800, "max_downloads": 10, "password": "secret-42"}'
+```
+
+| Field | What it does |
+| --- | --- |
+| `expires` | For how many seconds the link works: from 60 to 2,592,000 (30 days). The default is 7 days. |
+| `max_downloads` | How many downloads the link allows, from 1 to 100,000. Without this field, there is no limit. |
+| `password` | A password of 4 to 128 characters. Only in the Pro and Business plans. |
+| `disposition` | `attachment` makes browsers download it. |
+
+The response has the address in `url`, which starts with `https://camposfiles.cloud/d/`, and the `link`, which you use to [revoke it](#revoke-a-link). In the dashboard, use **Share by link** in the file's menu and pick 1 hour, 1 day, 7 days or 30 days.
+
+The **Links** tab and [`GET /v1/shares`](/en/api-reference/endpoint/v1/storage/listShares) show how many downloads each link has had, such as "3 of 10 downloads", and a lock on the ones that ask for a password.
+
+### Download limit
+
+A download counts when the request has no `Range` header or starts at byte 0. Skipping through a video does not count.
+
+After the last allowed download, the link answers `410`. Requests with `Range` still work for 1 hour, so whoever is watching is not cut off halfway.
+
+### Password
+
+Whoever opens the link in a browser sees a page on camposfiles.cloud asking for the password. The right password is remembered for 1 hour, in a cookie for that link only.
+
+A program sends the password in the `X-Share-Password` header:
+
+```bash
+curl -o a.pdf "https://camposfiles.cloud/d/eyJhIjoi..." \
+  -H "X-Share-Password: secret-42"
+```
+
+After 5 wrong passwords, the link is locked for 15 minutes and answers `429`. The password does not show again in the response or in the list: send it to the person another way, not together with the link.
+
+### When the link does not open
+
+| Status | Why |
+| --- | --- |
+| `404` | The link expired or was revoked, or the file was replaced, deleted or expired. |
+| `410` | The downloads reached the limit. |
+| `429` | The password was wrong 5 times. Wait 15 minutes. |
 
 ## Cache
 

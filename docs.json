@@ -40,6 +40,7 @@
                   "guides/storage/quickstart",
                   "guides/storage/uploading",
                   "guides/storage/serving-files",
+                  "guides/storage/rules-and-expiry",
                   "guides/storage/s3",
                   "guides/storage/plans-and-usage",
                   "guides/storage/troubleshooting"
@@ -157,6 +158,9 @@
                       "api-reference/endpoint/v1/storage/listLinks",
                       "api-reference/endpoint/v1/storage/revokeLink",
                       "api-reference/endpoint/v1/storage/revokeLinks",
+                      "api-reference/endpoint/v1/storage/createShare",
+                      "api-reference/endpoint/v1/storage/listShares",
+                      "api-reference/endpoint/v1/storage/revokeShare",
                       "api-reference/endpoint/v1/storage/updateObjects",
                       "api-reference/endpoint/v1/storage/copyObject",
                       "api-reference/endpoint/v1/storage/deleteObjects",
@@ -166,6 +170,10 @@
                       "api-reference/endpoint/v1/storage/completeUpload",
                       "api-reference/endpoint/v1/storage/listUploads",
                       "api-reference/endpoint/v1/storage/abortUpload",
+                      "api-reference/endpoint/v1/storage/createUploadToken",
+                      "api-reference/endpoint/v1/storage/listRules",
+                      "api-reference/endpoint/v1/storage/putRules",
+                      "api-reference/endpoint/v1/storage/previewRule",
                       "api-reference/endpoint/v1/storage/usage"
                     ]
                   }
@@ -238,6 +246,7 @@
                   "en/guides/storage/quickstart",
                   "en/guides/storage/uploading",
                   "en/guides/storage/serving-files",
+                  "en/guides/storage/rules-and-expiry",
                   "en/guides/storage/s3",
                   "en/guides/storage/plans-and-usage",
                   "en/guides/storage/troubleshooting"
@@ -355,6 +364,9 @@
                       "en/api-reference/endpoint/v1/storage/listLinks",
                       "en/api-reference/endpoint/v1/storage/revokeLink",
                       "en/api-reference/endpoint/v1/storage/revokeLinks",
+                      "en/api-reference/endpoint/v1/storage/createShare",
+                      "en/api-reference/endpoint/v1/storage/listShares",
+                      "en/api-reference/endpoint/v1/storage/revokeShare",
                       "en/api-reference/endpoint/v1/storage/updateObjects",
                       "en/api-reference/endpoint/v1/storage/copyObject",
                       "en/api-reference/endpoint/v1/storage/deleteObjects",
@@ -364,6 +376,10 @@
                       "en/api-reference/endpoint/v1/storage/completeUpload",
                       "en/api-reference/endpoint/v1/storage/listUploads",
                       "en/api-reference/endpoint/v1/storage/abortUpload",
+                      "en/api-reference/endpoint/v1/storage/createUploadToken",
+                      "en/api-reference/endpoint/v1/storage/listRules",
+                      "en/api-reference/endpoint/v1/storage/putRules",
+                      "en/api-reference/endpoint/v1/storage/previewRule",
                       "en/api-reference/endpoint/v1/storage/usage"
                     ]
                   }

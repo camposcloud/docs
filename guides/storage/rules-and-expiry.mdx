@@ -1,0 +1,128 @@
+---
+title: 'Regras e validade'
+description: 'Limite os tipos e o tamanho por pasta, apague arquivos antigos sozinho, dê validade a um arquivo e guarde metadados.'
+icon: 'sliders'
+---
+
+## Regras de pasta
+
+Uma regra vale para uma pasta e as pastas de dentro dela. Ela pode:
+
+| Campo | O que faz |
+| --- | --- |
+| `types` | Aceita só estas extensões, como `["png", "jpg"]`. De 1 a 50. Maiúsculas e o ponto na frente são ignorados. |
+| `max_size` | Recusa arquivos maiores que tantos bytes. Até 10 GiB. |
+| `expire_days` | Apaga sozinho os arquivos enviados há mais de tantos dias. De 1 a 1.825. Veja a [limpeza automática](#limpeza-automática). |
+
+Cada regra precisa de pelo menos um desses três, e tem ainda:
+
+- `prefix`: a pasta, terminando em `/`, como `fotos/`. Vazio vale para o espaço inteiro.
+- `visibility`: `public` ou `private` para valer só para um tipo de arquivo. `null` vale para os dois.
+
+**No painel**, abra a pasta e use **Regras**, ao lado da busca. A regra criada ali vale para os arquivos públicos e privados da pasta.
+
+**Pela API**, [`GET /v1/rules`](/api-reference/endpoint/v1/storage/listRules) lista as regras do espaço e [`PUT /v1/rules`](/api-reference/endpoint/v1/storage/putRules) troca todas de uma vez:
+
+```bash
+curl -X PUT "https://storage.camposcloud.com/v1/rules" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"rules": [
+    {"prefix": "fotos/", "types": ["png", "jpg", "webp"], "max_size": 5000000},
+    {"prefix": "temp/", "expire_days": 7}
+  ]}'
+```
+
+<Warning>
+  `PUT /v1/rules` troca **todas** as regras do espaço. Mande a lista inteira, com as que devem ficar. Uma lista vazia apaga todas.
+</Warning>
+
+Não pode haver duas regras com a mesma pasta e a mesma visibilidade. Cada pedido leva até 100 regras.
+
+### Qual regra vale
+
+Cada arquivo segue uma regra só: a da pasta mais funda. Em `fotos/2026/a.png`, uma regra de `fotos/2026/` ganha de uma de `fotos/`, e as duas ganham de uma regra do espaço inteiro. Na mesma pasta, a regra com a visibilidade do arquivo ganha da que vale para os dois.
+
+### Quando os tipos e o tamanho são conferidos
+
+No envio (pela API, em partes ou por [S3](/guides/storage/s3)), ao copiar, ao mover e ao mudar a visibilidade. Os arquivos que já estavam na pasta continuam lá.
+
+| Status | `code` | Por quê |
+| --- | --- | --- |
+| `400` | `RULE_FILE_TYPE` | A pasta não aceita esse tipo de arquivo. |
+| `413` | `RULE_FILE_TOO_LARGE` | O arquivo passa do `max_size` da pasta. |
+
+Por S3, a resposta é `AccessDenied` para o tipo e `EntityTooLarge` para o tamanho.
+
+### Quantas regras cada plano tem
+
+| Plano | Regras |
+| --- | --- |
+| Teste grátis | 1 |
+| Starter, Hobby e Standard | 5 |
+| Pro | 10 |
+| Empresarial | 20 |
+
+O limite é da conta, somando o seu espaço e o dos seus times. `GET /v1/rules` mostra o limite em `max` e quantas a conta já usa em `used`. Acima do limite, a resposta é `403` com `TOO_MANY_RULES`.
+
+## Limpeza automática
+
+Com `expire_days`, os arquivos da pasta enviados há mais de tantos dias são apagados. A conta é pela data de envio, e a limpeza roda de hora em hora. Menos de 7 dias só no plano Empresarial.
+
+<Warning>
+  Um arquivo apagado não volta. Antes de criar a regra, veja quantos arquivos ela apagaria agora.
+</Warning>
+
+[`GET /v1/rules/preview`](/api-reference/endpoint/v1/storage/previewRule) faz essa conta sem apagar nada:
+
+```bash
+curl "https://storage.camposcloud.com/v1/rules/preview?prefix=temp/&expire_days=7" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN"
+```
+
+```json
+{ "files": 128, "bytes": 734003200 }
+```
+
+No painel, a mesma prévia aparece embaixo do campo de dias.
+
+## Validade de um arquivo
+
+Um arquivo pode ter uma data para sumir sozinho.
+
+| Onde | Como |
+| --- | --- |
+| [`PUT /v1/objects`](/api-reference/endpoint/v1/storage/putObject) | `expire` na URL, em segundos |
+| [`POST /v1/uploads`](/api-reference/endpoint/v1/storage/openUpload) | `expire` no corpo, em segundos |
+| [`PATCH /v1/objects`](/api-reference/endpoint/v1/storage/updateObjects) | `expire` no corpo, em segundos a partir de agora. `null` tira a validade |
+| Painel | **Definir validade** no menu do arquivo: nunca, 7, 30 ou 90 dias, ou 1 ano |
+
+`expire` vai de 3.600 (1 hora) a 157.680.000 (5 anos). Menos de 7 dias só no plano Empresarial: nos outros, a resposta é `403` com `UPGRADE_REQUIRED`. Fora desse intervalo, é `400` com `INVALID_EXPIRE`.
+
+```bash
+curl -X PATCH "https://storage.camposcloud.com/v1/objects" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"id": "private/relatorios/hoje.pdf", "expire": 2592000}'
+```
+
+O arquivo mostra a data em `expires_at`, ou `null` se não vence. Quando vence, ele some das listas e para de abrir na hora, e os links dele também. A limpeza de hora em hora apaga o arquivo de vez e libera o espaço.
+
+## Metadados
+
+Guarde informações suas junto com o arquivo, como o id de um cliente ou de um pedido. Só nos planos Pro e Empresarial: nos outros, a resposta é `403` com `UPGRADE_REQUIRED`.
+
+- Até 5 chaves, com letras, números, `-` e `_`, de até 40 caracteres.
+- Os valores são texto.
+- Até 512 bytes no total.
+
+| Onde | Como |
+| --- | --- |
+| [`PUT /v1/objects`](/api-reference/endpoint/v1/storage/putObject) | `metadata` na URL: um objeto JSON codificado, como `%7B%22cliente%22%3A%2242%22%7D` |
+| [`POST /v1/uploads`](/api-reference/endpoint/v1/storage/openUpload) | `metadata` no corpo, como objeto |
+| [`PATCH /v1/objects`](/api-reference/endpoint/v1/storage/updateObjects) | `metadata` no corpo troca todos. `null` tira |
+| [S3](/guides/storage/s3#o-que-funciona) | Cabeçalhos `x-amz-meta-*` |
+
+Em JavaScript, monte o valor da URL com `encodeURIComponent(JSON.stringify({ cliente: "42" }))`.
+
+O arquivo devolve os metadados em `metadata`, ou `null`. Uma cópia leva os metadados da origem. Fora dos limites acima, a resposta é `400` com `INVALID_METADATA`.

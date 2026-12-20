@@ -8,3 +8,7 @@ openapi: 'api-reference/storage-openapi.pt-BR.json PUT /v1/objects'
 <Note>
   O tipo do arquivo sai da extensão do nome, e o cabeçalho `Content-Type` é ignorado. Para arquivos maiores que 100 MB, use o [envio em partes](/guides/storage/uploading#arquivos-grandes-em-partes).
 </Note>
+
+<Note>
+  Esta rota também aceita um [token de envio](/guides/storage/uploading#envio-pelo-navegador), criado para o navegador enviar um arquivo. As [regras da pasta](/guides/storage/rules-and-expiry) valem para todo envio.
+</Note>

@@ -21,8 +21,9 @@ Every error comes in JSON, with a text in `error` and a code in `code`. Use `cod
 | `401` | `INVALID_TOKEN` | The token expired, was revoked or is incomplete. Create another one. |
 | `403` | `STORAGE_NOT_AVAILABLE` | Campos Storage is not open for your account yet. |
 | `403` | `PLAN_INACTIVE` | The plan ended. Renew it to upload again. |
-| `403` | `UPGRADE_REQUIRED` | The plan does not include this, such as public files in the free trial. |
+| `403` | `UPGRADE_REQUIRED` | The plan does not include this, such as public files in the free trial or a link password. See [what each plan includes](/en/guides/storage/plans-and-usage#what-each-plan-includes). |
 | `403` | `TEAM_PERMISSION` | Ask whoever manages the team for the permission. |
+| `403` | `TOKEN_SCOPE` | The token cannot do this. An upload token only sends with `PUT /v1/objects`. |
 | `404` | `TEAM_NOT_FOUND` | The team does not exist or you are not in it. |
 | `503` | `AUTHORIZATION_UNAVAILABLE` | Try again in 5 seconds. |
 
@@ -33,15 +34,21 @@ A revoked token may keep working for up to 1 minute.
 | Status | `code` | What to do |
 | --- | --- | --- |
 | `400` | `INVALID_PATH` | Check the [rules for names](/en/guides/storage/uploading#names). |
-| `400` | `BLOCKED_FILE_TYPE` | Programs and installers are not accepted. A `.zip` is. |
+| `400` | `BLOCKED_FILE_TYPE` | Programs and installers are not accepted, not even under another name: the content is checked. A `.zip` is accepted. |
+| `400` | `RULE_FILE_TYPE` | A [folder rule](/en/guides/storage/rules-and-expiry#folder-rules) does not accept this type of file. |
+| `400` | `INVALID_EXPIRE` | `expire` goes from 3600 to 157680000 seconds. See [file expiry](/en/guides/storage/rules-and-expiry#file-expiry). |
+| `400` | `INVALID_METADATA` | Up to 5 keys with text values, 512 bytes in all. See [metadata](/en/guides/storage/rules-and-expiry#metadata). |
 | `400` | `CHECKSUM_MISMATCH` | The file arrived different. Upload it again. |
 | `400` | `INCOMPLETE_BODY` | The connection dropped halfway. Upload it again. |
 | `400` | `INVALID_PART` | Every part must have the same size, except the last one. |
+| `401` | `UPLOAD_TOKEN_SPENT` | The [upload token](/en/guides/storage/uploading#uploads-from-the-browser) expired or has used all its uploads. Create another one. |
 | `403` | `STORAGE_QUOTA_EXCEEDED` | The space ran out. [See your usage](/en/guides/storage/plans-and-usage). |
+| `403` | `UPLOAD_TOKEN_SCOPE` | The path or the visibility is outside what the upload token allows. Send the token's `visibility`. |
 | `404` | `UPLOAD_NOT_FOUND` | The upload in parts has finished, was canceled or stayed idle for 24 hours. |
 | `409` | `OBJECT_ALREADY_EXISTS` | Use another name or send `overwrite=true`. |
 | `411` | `MISSING_CONTENT_LENGTH` | Send the size of the body. It happens when you send a stream of unknown size. |
 | `413` | `FILE_TOO_LARGE` | Above 100 MB, upload in parts. Each part has up to 32 MB. |
+| `413` | `RULE_FILE_TOO_LARGE` | The file is over the size the folder rule or the upload token accepts. |
 | `429` | `TOO_MANY_OPEN_UPLOADS` | Finish or cancel one of the 32 open uploads. |
 
 ## Files
@@ -54,12 +61,31 @@ A revoked token may keep working for up to 1 minute.
 | `404` | `LINK_NOT_FOUND` | The link has expired or was already revoked. |
 | `429` | `TOO_MANY_LINKS` | The account has 10,000 links in force. Revoke some or wait for them to expire. |
 
+## Share links and rules
+
+| Status | `code` | What to do |
+| --- | --- | --- |
+| `400` | `INVALID_PARAMETER` | `expires` goes from 60 to 2592000 seconds, and `max_downloads` from 1 to 100000. |
+| `400` | `INVALID_PASSWORD` | The password has from 4 to 128 characters. |
+| `400` | `INVALID_PREFIX` | A folder ends with `/`, like `photos/`. Empty is the whole space. |
+| `400` | `INVALID_RULE` | Each rule needs `expire_days`, `types` or `max_size`, and there cannot be two with the same folder and visibility. |
+| `403` | `TOO_MANY_RULES` | The account already uses the plan's rules. Delete one or change plans. |
+
+Whoever opens a share link may get:
+
+| Status | Why |
+| --- | --- |
+| `410` | The downloads reached the limit. |
+| `429` | The password was wrong 5 times. The link comes back in 15 minutes. |
+
 ## Common questions
 
 **I replaced the image and the site shows the old one.** The browser kept the previous one. Use a new name or a [shorter cache](/en/guides/storage/serving-files#cache).
 
 **The public link answers 404.** The file is private, was renamed or the plan is not active.
 
-**The temporary link answers 404 before it expires.** It was revoked, or the file was replaced, moved or deleted after the link was created.
+**The temporary link answers 404 before it expires.** It was revoked, or the file was replaced, moved, deleted or expired after the link was created.
+
+**A file went away by itself.** It had an [expiry](/en/guides/storage/rules-and-expiry#file-expiry), or the folder has an [automatic cleanup](/en/guides/storage/rules-and-expiry#automatic-cleanup).
 
 **My HTML downloads instead of opening.** That is on purpose: Campos Storage does not host pages. For a site, [deploy an application](/en/guides/deploying-an-application).

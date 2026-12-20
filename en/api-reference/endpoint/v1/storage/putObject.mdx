@@ -8,3 +8,7 @@ openapi: 'api-reference/storage-openapi.json PUT /v1/objects'
 <Note>
   The file's type comes from the extension in its name, and the `Content-Type` header is ignored. For files above 100 MB, use an [upload in parts](/en/guides/storage/uploading#large-files-in-parts).
 </Note>
+
+<Note>
+  This route also accepts an [upload token](/en/guides/storage/uploading#uploads-from-the-browser), created for a browser to send a file. The [folder rules](/en/guides/storage/rules-and-expiry) apply to every upload.
+</Note>

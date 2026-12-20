@@ -17,6 +17,19 @@ O Campos Storage vem com o plano, sem cobrança por download. 1 GB são 1.000.00
 
 Os arquivos dos seus times contam no seu espaço.
 
+## O que cada plano inclui
+
+| Plano | [Regras de pasta](/guides/storage/rules-and-expiry#regras-de-pasta) | [Senha em link](/guides/storage/serving-files#senha) | [Metadados](/guides/storage/rules-and-expiry#metadados) | Validade e limpeza em menos de 7 dias |
+| --- | --- | --- | --- | --- |
+| Teste grátis | 1 | Não | Não | Não |
+| Starter | 5 | Não | Não | Não |
+| Hobby | 5 | Não | Não | Não |
+| Standard | 5 | Não | Não | Não |
+| Pro | 10 | Sim | Sim | Não |
+| Empresarial | 20 | Sim | Sim | Sim |
+
+O que o plano não inclui é recusado com `403` e `UPGRADE_REQUIRED`. [`GET /v1/usage`](/api-reference/endpoint/v1/storage/usage) mostra os limites da conta em `limits`.
+
 ## Espaço extra
 
 No plano **Empresarial**, escolha mais espaço na [página de planos](https://camposcloud.com/plans), junto com a memória. São pacotes de 50 GB por R$ 10,00 por mês cada, até 5.000 GB. Eles são pagos com o plano, têm o mesmo desconto de período e renovam junto.
