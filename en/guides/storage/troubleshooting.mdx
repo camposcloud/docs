@@ -51,11 +51,15 @@ A revoked token may keep working for up to 1 minute.
 | `400` | `INVALID_OBJECT` | The id has the visibility in front: `private/reports/2026.pdf`. |
 | `403` | `OBJECT_BLOCKED` | Our team took the file down. Contact support on [Discord](https://discord.gg/qKE6mmX47K). |
 | `404` | `OBJECT_NOT_FOUND` | Check the visibility: `public/a.png` and `private/a.png` are different files. |
+| `404` | `LINK_NOT_FOUND` | The link has expired or was already revoked. |
+| `429` | `TOO_MANY_LINKS` | The account has 10,000 links in force. Revoke some or wait for them to expire. |
 
 ## Common questions
 
 **I replaced the image and the site shows the old one.** The browser kept the previous one. Use a new name or a [shorter cache](/en/guides/storage/serving-files#cache).
 
 **The public link answers 404.** The file is private, was renamed or the plan is not active.
+
+**The temporary link answers 404 before it expires.** It was revoked, or the file was replaced, moved or deleted after the link was created.
 
 **My HTML downloads instead of opening.** That is on purpose: Campos Storage does not host pages. For a site, [deploy an application](/en/guides/deploying-an-application).

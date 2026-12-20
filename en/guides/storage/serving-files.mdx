@@ -31,9 +31,16 @@ curl "https://storage.camposcloud.com/v1/objects/download?id=private/reports/202
 
 `expires` goes from 60 to 86,400 seconds (24 hours). The default is 1 hour.
 
-<Warning>
-  Anyone with the link can open the file until it expires. To stop it before that, delete, rename or move the file: all of its links stop right away.
-</Warning>
+The response has the `link`, which you use to revoke it.
+
+### Revoke a link
+
+A link opens for anyone until it expires. To stop it earlier:
+
+- **Dashboard:** in **Create temporary link**, the list shows the links that still work, with **Revoke** on each one and **Revoke all**.
+- **API:** [`DELETE /v1/links/{link}`](/en/api-reference/endpoint/v1/storage/revokeLink) revokes one, and [`DELETE /v1/links?id=`](/en/api-reference/endpoint/v1/storage/revokeLinks) revokes every link of a file. [`GET /v1/links`](/en/api-reference/endpoint/v1/storage/listLinks) lists the ones that still work.
+
+A revoked link stops opening right away. It also stops when the file is replaced, moved, renamed or deleted: a link only opens the version of the file from when it was created.
 
 ## Cache
 

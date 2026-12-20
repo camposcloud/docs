@@ -51,11 +51,15 @@ Um token revogado pode continuar valendo por até 1 minuto.
 | `400` | `INVALID_OBJECT` | O id tem a visibilidade na frente: `private/reports/2026.pdf`. |
 | `403` | `OBJECT_BLOCKED` | Nossa equipe tirou o arquivo do ar. Fale com o suporte no [Discord](https://discord.gg/qKE6mmX47K). |
 | `404` | `OBJECT_NOT_FOUND` | Confira a visibilidade: `public/a.png` e `private/a.png` são arquivos diferentes. |
+| `404` | `LINK_NOT_FOUND` | O link já venceu ou já foi revogado. |
+| `429` | `TOO_MANY_LINKS` | A conta tem 10.000 links valendo. Revogue alguns ou espere vencerem. |
 
 ## Dúvidas comuns
 
 **Troquei a imagem e o site mostra a antiga.** O navegador guardou a anterior. Use um nome novo ou um [cache menor](/guides/storage/serving-files#cache).
 
 **O link público responde 404.** O arquivo é privado, foi renomeado ou o plano está inativo.
+
+**O link temporário responde 404 antes de vencer.** Ele foi revogado, ou o arquivo foi trocado, movido ou apagado depois que o link foi criado.
 
 **Meu HTML baixa em vez de abrir.** É de propósito: o Campos Storage não hospeda páginas. Para um site, [publique uma aplicação](/guides/deploying-an-application).

@@ -6,5 +6,5 @@ openapi: 'api-reference/storage-openapi.pt-BR.json GET /v1/objects/download'
 ---
 
 <Note>
-  Um link temporário abre para qualquer pessoa até vencer. Antes disso, só apagar o arquivo o interrompe.
+  Um link temporário abre para qualquer pessoa até vencer ou ser [revogado](/api-reference/endpoint/v1/storage/revokeLink). Ele só abre a versão do arquivo de quando foi criado: trocar, mover ou apagar o arquivo também o interrompe.
 </Note>
