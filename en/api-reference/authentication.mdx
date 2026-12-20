@@ -4,15 +4,13 @@ description: 'In this guide we will teach you how to get your API Token so you c
 icon: 'key'
 ---
 
-First you need to enter the [Dashboard](https://camposcloud.com/dashboard/applications), click on "Your Account" and look for the menu called "Developer", After that click on **"Generate New API Key"**
+Open **Account › Developer** in the [dashboard](https://camposcloud.com/dashboard/profile?page=developer) and click **Create token**. Give it a name, choose when it expires and copy the value, which starts with `cc_pat_`. It is the API Key mentioned in the rest of this documentation.
 
 <Note>
-  Dont forget to save your API Key, you will not be able to see it again. If you lose it, you will need to generate a new one.
+  Save the token: it is not shown again. If you lose it, revoke it and create another one.
 </Note>
 
-<Warning>
-  Each account has a single API Key. Generating a new one immediately invalidates the previous one.
-</Warning>
+Create one token per use, such as the CLI, a server or a CI. An account can have up to 25, and revoking one does not affect the others.
 
 <Danger type="alert">
   Dont share your API Key with anyone, it is a secret key that allows access to your account.
@@ -35,7 +33,7 @@ curl https://api.camposcloud.com/v1/users/@me \
 ```
 
 <Note>
-  The API Key has two parts separated by a colon (`:`). Always send the complete value, exactly as it was shown in the Dashboard.
+  Always send the complete token, exactly as it was shown in the dashboard.
 </Note>
 
 ## Authentication errors

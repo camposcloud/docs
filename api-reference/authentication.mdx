@@ -4,15 +4,13 @@ description: 'Como conseguir a sua API Key e se autenticar na API da CamposCloud
 icon: 'key'
 ---
 
-Entre no [Painel](https://camposcloud.com/dashboard/applications), clique em "Sua conta" e procure o menu "Desenvolvedor". Depois clique em **"Gerar nova API Key"**.
+Abra **Conta › Desenvolvedor** no [painel](https://camposcloud.com/dashboard/profile?page=developer) e clique em **Criar token**. Dê um nome, escolha a validade e copie o valor, que começa com `cc_pat_`. Ele é a API Key citada no resto desta documentação.
 
 <Note>
-  Guarde a sua API Key: ela não aparece de novo. Se você perder, vai precisar gerar outra.
+  Guarde o token: ele não aparece de novo. Se você perder, revogue e crie outro.
 </Note>
 
-<Warning>
-  Cada conta tem uma API Key só. Gerar uma nova invalida a anterior na hora.
-</Warning>
+Crie um token para cada uso, como a CLI, um servidor ou um CI. A conta pode ter até 25, e revogar um não afeta os outros.
 
 <Danger type="alert">
   Não compartilhe a sua API Key com ninguém. Ela é uma chave secreta que dá acesso à sua conta.
@@ -36,7 +34,7 @@ curl https://api.camposcloud.com/v1/users/@me \
 ```
 
 <Note>
-  A API Key tem duas partes separadas por dois-pontos (`:`). Mande sempre o valor completo, exatamente como apareceu no Painel.
+  Mande sempre o valor completo do token, exatamente como apareceu no painel.
 </Note>
 
 ## Erros de autenticação
