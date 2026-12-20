@@ -1,0 +1,174 @@
+---
+title: 'Compatível com S3'
+description: 'Use o aws-cli, o boto3, o SDK da AWS, o rclone e outras ferramentas S3 com o Campos Storage.'
+icon: 'plug'
+---
+
+O Campos Storage aceita a API do S3. Ferramentas e bibliotecas feitas para o S3 funcionam com ele: basta trocar o endereço e usar uma chave criada no painel.
+
+## Dados de conexão
+
+| | |
+| --- | --- |
+| Endereço (endpoint) | `https://s3.camposcloud.com` |
+| Região | `auto` (qualquer uma é aceita) |
+| Buckets | `public` e `private` |
+| Estilo | de caminho (path-style) |
+
+Os dois buckets já existem e são os mesmos do painel e da API REST: o que entra por um aparece no outro.
+
+- **`private`**: só abre com a chave ou com um link temporário.
+- **`public`**: abre por qualquer pessoa em `https://camposfiles.cloud/...`, como os arquivos públicos do painel.
+
+## Criar uma chave
+
+1. No painel, abra **Armazenamento** e clique em **Chaves S3**.
+2. Dê um nome para reconhecer a chave depois, como `backup do servidor`.
+3. Escolha **Leitura e escrita** ou **Só leitura**.
+4. Clique em **Criar chave** e copie o segredo.
+
+<Warning>
+  O segredo aparece uma vez só. Se perder, revogue a chave e crie outra. Guarde o segredo como uma senha: quem tem a chave mexe nos seus arquivos.
+</Warning>
+
+O botão **Copiar como variáveis de ambiente (.env)** copia as quatro variáveis que o aws-cli e os SDKs da AWS leem sozinhos:
+
+```bash .env
+AWS_ACCESS_KEY_ID=CCS1...
+AWS_SECRET_ACCESS_KEY=...
+AWS_ENDPOINT_URL=https://s3.camposcloud.com
+AWS_REGION=auto
+```
+
+- **Revogar:** em **Chaves S3**, clique no ícone ao lado da chave. Ela para de funcionar na hora, e os links assinados com ela também.
+- **Times:** com o time aberto no painel, as chaves criadas só alcançam os arquivos do time. Criar e revogar pede a permissão de gerenciar arquivos.
+- **Limite:** até 20 chaves por conta, somando as do time.
+
+## aws-cli
+
+Com as variáveis do `.env` carregadas:
+
+```bash
+# Enviar
+aws s3 cp foto.png s3://public/fotos/foto.png
+aws s3 sync ./backups s3://private/backups
+
+# Listar e baixar
+aws s3 ls s3://private/backups/
+aws s3 cp s3://private/backups/banco.sql.gz .
+
+# Mover e apagar
+aws s3 mv s3://private/rascunho.txt s3://private/arquivo/rascunho.txt
+aws s3 rm s3://private/arquivo/rascunho.txt
+
+# Link temporário para um arquivo privado (1 hora)
+aws s3 presign s3://private/relatorio.pdf --expires-in 3600
+```
+
+Versões antigas do aws-cli não leem `AWS_ENDPOINT_URL`. Nelas, acrescente `--endpoint-url https://s3.camposcloud.com` em cada comando.
+
+## Python (boto3)
+
+```python
+import boto3
+from botocore.config import Config
+
+s3 = boto3.client(
+    "s3",
+    endpoint_url="https://s3.camposcloud.com",
+    region_name="auto",
+    aws_access_key_id="CCS1...",
+    aws_secret_access_key="...",
+    config=Config(s3={"addressing_style": "path"}),
+)
+
+s3.upload_file("foto.png", "public", "fotos/foto.png", ExtraArgs={"ContentType": "image/png"})
+
+for item in s3.list_objects_v2(Bucket="private", Prefix="backups/").get("Contents", []):
+    print(item["Key"], item["Size"])
+
+link = s3.generate_presigned_url("get_object", Params={"Bucket": "private", "Key": "relatorio.pdf"}, ExpiresIn=3600)
+```
+
+## JavaScript (AWS SDK v3)
+
+```bash
+npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
+```
+
+```js
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { readFile } from "node:fs/promises";
+
+const s3 = new S3Client({
+  endpoint: "https://s3.camposcloud.com",
+  region: "auto",
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  },
+});
+
+await s3.send(new PutObjectCommand({
+  Bucket: "public",
+  Key: "fotos/gato.png",
+  Body: await readFile("gato.png"),
+  ContentType: "image/png",
+}));
+
+const link = await getSignedUrl(s3, new GetObjectCommand({ Bucket: "private", Key: "relatorio.pdf" }), { expiresIn: 3600 });
+```
+
+Arquivos grandes: use o `Upload` de `@aws-sdk/lib-storage`, que envia em partes sozinho.
+
+## rclone
+
+```bash
+rclone config create campos s3 \
+  provider=Other \
+  endpoint=https://s3.camposcloud.com \
+  region=auto \
+  force_path_style=true \
+  access_key_id=CCS1... \
+  secret_access_key=...
+```
+
+```bash
+rclone copy ./fotos campos:public/fotos
+rclone sync ./backups campos:private/backups --progress
+rclone ls campos:private
+```
+
+## O endereço de um arquivo público
+
+Um arquivo enviado para o bucket `public` abre em `https://camposfiles.cloud/<conta>/<caminho>`. O começo do endereço é o mesmo para todos os arquivos do mesmo espaço: copie o link de um arquivo público no painel uma vez para ver o seu. No time, o endereço tem também o id do espaço do time.
+
+## O que funciona
+
+| Operação | |
+| --- | --- |
+| Enviar, baixar, ver dados (`PutObject`, `GetObject`, `HeadObject`) | Sim, com `Range` |
+| Listar (`ListObjectsV2`, `ListObjects`, `ListBuckets`) | Sim, com prefixo e pastas |
+| Apagar um ou vários (`DeleteObject`, `DeleteObjects`) | Sim |
+| Copiar e mover (`CopyObject`) | Sim, entre os dois buckets, até 4,9 GB |
+| Envio em partes (multipart) | Sim, até 10 GB por arquivo |
+| Links assinados (presigned URLs) | Sim |
+| Criar ou apagar buckets | Não: os dois já existem |
+| Versões, ACL, políticas, ciclo de vida, tags | Não |
+
+- Um envio de uma vez vai até 100 MB. Acima disso, as ferramentas acima mandam em partes sozinhas.
+- O arquivo guarda o tipo (`Content-Type`). Cache e nome de download mudam pelo painel ou pela [API REST](/guides/storage/serving-files).
+- Programas e instaladores (`.exe`, `.msi` e parecidos) não são aceitos.
+- Cada plano tem um limite de pedidos por segundo. Acima dele, a resposta é `SlowDown`, e as ferramentas esperam e tentam de novo.
+
+## Problemas comuns
+
+| Erro | O que fazer |
+| --- | --- |
+| `InvalidAccessKeyId` | A chave foi revogada ou foi digitada errada. Crie outra no painel. |
+| `SignatureDoesNotMatch` | O segredo está errado ou incompleto. Copie de novo, ou crie outra chave. |
+| `NoSuchBucket` | O bucket só pode ser `public` ou `private`, e o endereço precisa ser no estilo de caminho. |
+| `AccessDenied` | A chave é só de leitura, o plano não está ativo, ou o plano não tem arquivos públicos. |
+| `QuotaExceeded` | O espaço do plano acabou. Veja [Planos e uso](/guides/storage/plans-and-usage). |

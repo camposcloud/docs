@@ -6,6 +6,8 @@ icon: 'box-archive'
 
 Campos Storage keeps files outside your applications: images, videos, attachments, reports, backups. They stay there when the application restarts, is updated or is deleted, and several applications can use the same ones.
 
+You use it from the dashboard, the REST API or any [S3-compatible](/en/guides/storage/s3) tool, such as aws-cli, boto3 and rclone.
+
 ## Public and private
 
 Each file is one of these two kinds, and you can change it later.
@@ -49,5 +51,8 @@ For data that changes all the time, like SQLite, use a [database](/en/guides/dat
   </Card>
   <Card title="Plans and usage" icon="gauge" href="/en/guides/storage/plans-and-usage">
     How much space each plan has and what happens when it runs out.
+  </Card>
+  <Card title="S3 compatible" icon="plug" href="/en/guides/storage/s3">
+    Use aws-cli, boto3, the AWS SDK and rclone.
   </Card>
 </Columns>

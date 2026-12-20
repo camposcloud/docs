@@ -1,0 +1,174 @@
+---
+title: 'S3 compatible'
+description: 'Use aws-cli, boto3, the AWS SDK, rclone and other S3 tools with Campos Storage.'
+icon: 'plug'
+---
+
+Campos Storage accepts the S3 API. Tools and libraries made for S3 work with it: change the endpoint and use a key created in the dashboard.
+
+## Connection details
+
+| | |
+| --- | --- |
+| Endpoint | `https://s3.camposcloud.com` |
+| Region | `auto` (any region is accepted) |
+| Buckets | `public` and `private` |
+| Addressing | path-style |
+
+Both buckets already exist and are the same ones as in the dashboard and the REST API: what goes in through one shows up in the other.
+
+- **`private`**: opens only with the key or a temporary link.
+- **`public`**: anyone can open it at `https://camposfiles.cloud/...`, like the public files in the dashboard.
+
+## Create a key
+
+1. In the dashboard, open **Storage** and click **S3 keys**.
+2. Give the key a name to recognise it later, such as `server backup`.
+3. Choose **Read and write** or **Read only**.
+4. Click **Create key** and copy the secret.
+
+<Warning>
+  The secret is shown once. If you lose it, revoke the key and create another. Keep the secret like a password: whoever has the key can change your files.
+</Warning>
+
+**Copy as environment variables (.env)** copies the four variables that aws-cli and the AWS SDKs read by themselves:
+
+```bash .env
+AWS_ACCESS_KEY_ID=CCS1...
+AWS_SECRET_ACCESS_KEY=...
+AWS_ENDPOINT_URL=https://s3.camposcloud.com
+AWS_REGION=auto
+```
+
+- **Revoke:** in **S3 keys**, click the icon next to the key. It stops working right away, and so do the links signed with it.
+- **Teams:** with the team open in the dashboard, the keys you create only reach the team's files. Creating and revoking needs the permission to manage files.
+- **Limit:** up to 20 keys per account, counting the teams' keys.
+
+## aws-cli
+
+With the `.env` variables loaded:
+
+```bash
+# Upload
+aws s3 cp photo.png s3://public/photos/photo.png
+aws s3 sync ./backups s3://private/backups
+
+# List and download
+aws s3 ls s3://private/backups/
+aws s3 cp s3://private/backups/db.sql.gz .
+
+# Move and delete
+aws s3 mv s3://private/draft.txt s3://private/archive/draft.txt
+aws s3 rm s3://private/archive/draft.txt
+
+# Temporary link to a private file (1 hour)
+aws s3 presign s3://private/report.pdf --expires-in 3600
+```
+
+Older aws-cli versions do not read `AWS_ENDPOINT_URL`. With them, add `--endpoint-url https://s3.camposcloud.com` to each command.
+
+## Python (boto3)
+
+```python
+import boto3
+from botocore.config import Config
+
+s3 = boto3.client(
+    "s3",
+    endpoint_url="https://s3.camposcloud.com",
+    region_name="auto",
+    aws_access_key_id="CCS1...",
+    aws_secret_access_key="...",
+    config=Config(s3={"addressing_style": "path"}),
+)
+
+s3.upload_file("photo.png", "public", "photos/photo.png", ExtraArgs={"ContentType": "image/png"})
+
+for item in s3.list_objects_v2(Bucket="private", Prefix="backups/").get("Contents", []):
+    print(item["Key"], item["Size"])
+
+link = s3.generate_presigned_url("get_object", Params={"Bucket": "private", "Key": "report.pdf"}, ExpiresIn=3600)
+```
+
+## JavaScript (AWS SDK v3)
+
+```bash
+npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
+```
+
+```js
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { readFile } from "node:fs/promises";
+
+const s3 = new S3Client({
+  endpoint: "https://s3.camposcloud.com",
+  region: "auto",
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  },
+});
+
+await s3.send(new PutObjectCommand({
+  Bucket: "public",
+  Key: "photos/cat.png",
+  Body: await readFile("cat.png"),
+  ContentType: "image/png",
+}));
+
+const link = await getSignedUrl(s3, new GetObjectCommand({ Bucket: "private", Key: "report.pdf" }), { expiresIn: 3600 });
+```
+
+Large files: use `Upload` from `@aws-sdk/lib-storage`, which sends in parts by itself.
+
+## rclone
+
+```bash
+rclone config create campos s3 \
+  provider=Other \
+  endpoint=https://s3.camposcloud.com \
+  region=auto \
+  force_path_style=true \
+  access_key_id=CCS1... \
+  secret_access_key=...
+```
+
+```bash
+rclone copy ./photos campos:public/photos
+rclone sync ./backups campos:private/backups --progress
+rclone ls campos:private
+```
+
+## The address of a public file
+
+A file uploaded to the `public` bucket opens at `https://camposfiles.cloud/<account>/<path>`. The start of the address is the same for every file of the same space: copy the link of a public file in the dashboard once to see yours. In a team, the address also has the id of the team's space.
+
+## What works
+
+| Operation | |
+| --- | --- |
+| Upload, download, read details (`PutObject`, `GetObject`, `HeadObject`) | Yes, with `Range` |
+| List (`ListObjectsV2`, `ListObjects`, `ListBuckets`) | Yes, with prefix and folders |
+| Delete one or many (`DeleteObject`, `DeleteObjects`) | Yes |
+| Copy and move (`CopyObject`) | Yes, between both buckets, up to 4.9 GB |
+| Multipart upload | Yes, up to 10 GB per file |
+| Presigned URLs | Yes |
+| Create or delete buckets | No: both already exist |
+| Versions, ACLs, policies, lifecycle, tags | No |
+
+- A single upload goes up to 100 MB. Above that, the tools above send in parts by themselves.
+- The file keeps its type (`Content-Type`). Cache and download name change in the dashboard or with the [REST API](/en/guides/storage/serving-files).
+- Programs and installers (`.exe`, `.msi` and similar) are not accepted.
+- Each plan has a limit of requests per second. Above it, the answer is `SlowDown`, and the tools wait and try again.
+
+## Common problems
+
+| Error | What to do |
+| --- | --- |
+| `InvalidAccessKeyId` | The key was revoked or mistyped. Create another one in the dashboard. |
+| `SignatureDoesNotMatch` | The secret is wrong or incomplete. Copy it again, or create another key. |
+| `NoSuchBucket` | The bucket can only be `public` or `private`, and the endpoint must use path-style. |
+| `AccessDenied` | The key is read only, the plan is not active, or the plan has no public files. |
+| `QuotaExceeded` | The plan's space ran out. See [Plans and usage](/en/guides/storage/plans-and-usage). |
