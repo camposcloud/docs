@@ -103,6 +103,7 @@ Comece com "Qual conta da CamposCloud está conectada?". Depois tente um pedido 
 - "Crie uma aplicação Node.js chamada `store-api` a partir de `/home/dev/projects/store-api`, com 512 MB de memória e o comando de início `npm start`."
 - "Crie um banco PostgreSQL chamado `store-db` com 512 MB de memória, usuário `store` e banco `store`. Pergunte a senha antes de criar."
 - "Defina `LOG_LEVEL` como `info` na `store-api` e liste os nomes das variáveis."
+- "Envie `/home/dev/relatorio.pdf` para o Campos Storage e crie um link que vale 7 dias, com até 10 downloads."
 
 ## Entregue as docs a uma IA que escreve código
 
@@ -110,9 +111,9 @@ Se o seu assistente escreve código que chama a API, em vez de usar o servidor M
 
 ## Confirme ações que não têm volta
 
-Seis ações pedem confirmação: apagar uma aplicação e os arquivos dela, apagar arquivos ou pastas escolhidos, apagar um banco e os dados dele, trocar a senha de um banco e invalidar a antiga, remover um membro do time e apagar um time.
+Sete ações pedem confirmação: apagar uma aplicação e os arquivos dela, apagar arquivos ou pastas escolhidos, apagar um banco e os dados dele, trocar a senha de um banco e invalidar a antiga, remover um membro do time, apagar um time e apagar arquivos do Campos Storage.
 
-Se o seu cliente mostra um formulário, confira a ação e digite exatamente o nome mostrado. Para apagar arquivos, digite o nome da aplicação. Para remover um membro, digite o nome do membro.
+Se o seu cliente mostra um formulário, confira a ação e digite exatamente o nome mostrado. Para apagar arquivos, digite o nome da aplicação. Para apagar arquivos do Campos Storage, digite o nome do arquivo, ou o número de arquivos, como "3 arquivos". Para remover um membro, digite o nome do membro.
 
 Se o seu cliente não tem esse formulário, o assistente precisa mostrar a ação e pedir a sua aprovação. Depois que você aprova, ele repete o pedido com um código de confirmação de uso único. O código vence em dois minutos e só vale para a ação e o alvo originais.
 
@@ -142,3 +143,4 @@ Os nomes das ferramentas começam com `campos_`. Você pode pedir a tarefa com a
 | Variáveis de ambiente | Listar variáveis, definir um valor ou remover uma variável. |
 | Bancos de dados | Listar, ver, criar, mudar, iniciar, parar, reiniciar e apagar. Ler logs, métricas e atividade, pegar um endereço de conexão e trocar as credenciais. |
 | Times | Listar, ver, criar, renomear e apagar. Convidar ou remover membros, reenviar ou cancelar convites e gerenciar os cargos e as permissões dos membros. |
+| Campos Storage | Listar arquivos, ver um arquivo, enviar um arquivo local (até 100 MB), criar link temporário e link de compartilhamento (com prazo, limite e senha), listar e revogar links, ver o uso e apagar arquivos. |

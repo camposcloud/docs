@@ -1,0 +1,97 @@
+---
+title: 'Storage'
+description: 'Envie, liste, compartilhe e gerencie arquivos do Campos Storage pelo SDK.'
+icon: 'box-archive'
+---
+
+`sdk.storage` usa o [Campos Storage](/guides/storage/overview) com o mesmo token do SDK. Um token restrito precisa de `storage:read` e, para gravar, de `storage:write`. O id de um arquivo é a visibilidade seguida do caminho, como `private/fotos/gato.png`.
+
+<Note>
+  Disponível a partir da versão do SDK que traz `sdk.storage`. Atualize com `npm install @camposcloud/sdk@latest`.
+</Note>
+
+## Enviar
+
+```ts
+import { readFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+
+const file = await sdk.storage.put("fotos/gato.png", await readFile("gato.png"), { visibility: "public", cacheControl: "immutable" });
+console.log(file.url); // endereço fixo de um arquivo público
+
+await sdk.storage.put("backups/banco.tar.gz", createReadStream("banco.tar.gz"), {
+  expire: 30 * 24 * 3600,
+  onProgress: ({ loaded, total }) => console.log(loaded, total),
+});
+```
+
+`put` aceita texto, `Buffer`, `Uint8Array`, `ArrayBuffer`, `Blob`, stream do Node.js e `ReadableStream`.
+
+| Opção | O que faz |
+| --- | --- |
+| `visibility` | `private` (padrão) ou `public` |
+| `overwrite`, `randomSuffix` | Trocar um arquivo que já existe; acrescentar um sufixo aleatório ao nome |
+| `cacheControl`, `disposition` | Cache do arquivo público; `inline` ou `attachment` |
+| `expire`, `metadata` | [Validade e metadados](/guides/storage/rules-and-expiry) |
+| `multipartThreshold`, `partSize`, `concurrency` | Acima de 90 MiB, o envio vai em partes de 16 MiB, 4 de cada vez, até 10 GiB |
+| `onProgress`, `signal` | Progresso e cancelamento |
+| `onUpload`, `abortOnError: false`, `resume` | Retomar um envio em partes depois |
+
+Num stream, o SDK lê até 90 MiB antes de decidir entre um pedido e partes, e esse volume fica na memória. Uma parte que falha por conexão ou erro 5xx é reenviada duas vezes.
+
+## Listar e baixar
+
+```ts
+const { objects, folders, cursor } = await sdk.storage.list({ visibility: "private", prefix: "backups/", delimiter: "/" });
+for await (const item of sdk.storage.listAll({ prefix: "fotos/" })) console.log(item.id, item.size);
+
+const { url } = await sdk.storage.downloadUrl("private/backups/banco.tar.gz", { expires: 600 });
+const bytes = await sdk.storage.get("private/backups/banco.tar.gz");
+```
+
+## Mudar, mover e apagar
+
+```ts
+await sdk.storage.update("public/fotos/gato.png", { visibility: "private" });
+await sdk.storage.move("private/fotos/gato.png", "arquivo/gato.png");
+await sdk.storage.delete(["private/arquivo/gato.png"]);
+```
+
+## Compartilhar
+
+```ts
+const shared = await sdk.storage.share("private/backups/banco.tar.gz", { expires: 3 * 24 * 3600, maxDownloads: 10, password: "senha-do-link" });
+await sdk.storage.revokeShare(shared.link);
+```
+
+`share` cria um [link de compartilhamento](/guides/storage/serving-files#links-de-compartilhamento) de até 30 dias (padrão de 7). A senha está disponível nos planos Pro e Empresarial. `shares` lista os links ativos e `revokeLinks(id)` revoga todos os links de um arquivo.
+
+## Envio pelo navegador
+
+Crie um token de envio no seu servidor e entregue ao navegador. Nunca entregue o token da conta.
+
+```ts
+const upload = await sdk.storage.uploadToken({ prefix: "avatars/", visibility: "public", maxSize: 5_000_000, expires: 600 });
+// No navegador, com upload.token e upload.upload_url:
+await fetch(`${upload.upload_url}?path=${encodeURIComponent(`avatars/${file.name}`)}&visibility=public`, {
+  method: "PUT",
+  headers: { Authorization: `Bearer ${upload.token}` },
+  body: file,
+});
+```
+
+## Regras, uso e times
+
+```ts
+const { rules } = await sdk.storage.rules();
+await sdk.storage.setRules([...rules, { prefix: "tmp/", visibility: null, expire_days: 7, types: null, max_size: null }]);
+const usage = await sdk.storage.usage();
+const opens = await sdk.storage.analytics({ days: 7 });
+const teamFiles = await sdk.storage.team(teamId).list();
+```
+
+`setRules` troca a lista inteira. `storageUrl`, nas opções do SDK, muda o endereço da API do Storage.
+
+## Erros
+
+Os erros do Storage chegam como os da API: `getApiError(error)?.code` traz `STORAGE_QUOTA_EXCEEDED`, `OBJECT_NOT_FOUND`, `TOKEN_SCOPE` e os outros de [Problemas comuns](/guides/storage/troubleshooting).
