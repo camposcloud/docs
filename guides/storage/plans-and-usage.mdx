@@ -32,7 +32,17 @@ O que o plano não inclui é recusado com `403` e `UPGRADE_REQUIRED`. [`GET /v1/
 
 ## Espaço extra
 
-No plano **Empresarial**, escolha mais espaço na [página de planos](https://camposcloud.com/plans), junto com a memória. São pacotes de 50 GB por R$ 10,00 por mês cada, até 5.000 GB. Eles são pagos com o plano, têm o mesmo desconto de período e renovam junto.
+São pacotes de 50 GB por R$ 10,00 por mês cada, que renovam com o plano.
+
+- **Empresarial:** escolha junto com a memória, na [página de planos](https://camposcloud.com/plans), até 5.000 GB. Os pacotes têm o mesmo desconto de período do plano.
+- **Planos fixos:** em [Armazenamento](https://camposcloud.com/dashboard/storage), clique em **Mais espaço**, ao lado do medidor. O máximo depende do plano: Starter 2, Hobby 4, Standard 20 e Pro 100 pacotes.
+
+| Mudança | O que acontece |
+| --- | --- |
+| Mais pacotes no meio do período | Você paga só os dias que faltam até o vencimento, e o espaço entra quando a fatura é paga |
+| Menos pacotes | Vale na renovação: o período já está pago. Até lá, o espaço continua |
+| Renovação, renovação automática e upgrade | Os pacotes vão junto |
+| Troca agendada para um plano menor | A renovação só acontece se os arquivos couberem no plano novo, com os pacotes que ele aceita |
 
 ## Ver o uso
 
@@ -40,13 +50,17 @@ O medidor fica no topo da aba [Armazenamento](https://camposcloud.com/dashboard/
 
 ## Quando o espaço acaba
 
-Os envios novos são recusados com `403` e `STORAGE_QUOTA_EXCEEDED`. Os arquivos que já existem continuam abrindo. Apague arquivos ou mude de plano para voltar a enviar.
+Você recebe um e-mail quando os arquivos passam de 80%, de 95% e de 100% do espaço, uma vez cada.
+
+Os envios novos são recusados com `403` e `STORAGE_QUOTA_EXCEEDED`. Os arquivos que já existem continuam abrindo. Apague arquivos, compre pacotes ou mude de plano para voltar a enviar.
 
 ## Quando o plano vence
 
 | Momento | O que acontece |
 | --- | --- |
 | Na carência | Os arquivos continuam no ar e podem ser apagados, mas nada novo é aceito |
-| Depois da carência | Nenhum arquivo abre, nem os públicos |
+| Depois da carência | Nenhum arquivo abre, nem os públicos. Eles ficam guardados por 30 dias |
+| Dias 1, 15 e 28 | Um e-mail avisa a data em que os arquivos serão apagados |
+| Depois de 30 dias | Os arquivos são apagados de vez e não podem ser recuperados |
 
-Renove antes do fim da [carência](/guides/why-an-application-stopped#plano-encerrado).
+Renove antes do fim da [carência](/guides/why-an-application-stopped#plano-encerrado) para não ficar sem os arquivos. Se renovar dentro dos 30 dias, eles voltam como estavam, com os mesmos endereços.
