@@ -1,6 +1,6 @@
 ---
 title: 'Links e cache'
-description: 'Use um arquivo público no seu site, crie links temporários e controle o cache.'
+description: 'Use um arquivo público no seu site, crie links temporários ou de compartilhamento e controle o cache.'
 icon: 'link'
 ---
 
@@ -29,7 +29,7 @@ curl "https://storage.camposcloud.com/v1/objects/download?id=private/reports/202
   -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN"
 ```
 
-`expires` vai de 60 a 86.400 segundos (24 horas). O padrão é 1 hora.
+`expires` vai de 60 a 86.400 segundos (24 horas). O padrão é 1 hora. Para mais tempo, com limite de downloads ou senha, use um [link de compartilhamento](#links-de-compartilhamento).
 
 A resposta traz o `link`, que serve para revogar.
 
@@ -37,10 +37,59 @@ A resposta traz o `link`, que serve para revogar.
 
 Um link abre para qualquer pessoa até vencer. Para cortar antes:
 
-- **Painel:** em **Criar link temporário**, a lista mostra os links que ainda valem, com **Revogar** em cada um e **Revogar todos**.
+- **Painel:** em **Compartilhar por link**, no menu do arquivo, a lista mostra os links que ainda valem, com **Revogar** em cada um e **Revogar todos**. A aba **Links** mostra os de todos os arquivos.
 - **API:** [`DELETE /v1/links/{link}`](/api-reference/endpoint/v1/storage/revokeLink) revoga um, e [`DELETE /v1/links?id=`](/api-reference/endpoint/v1/storage/revokeLinks) revoga todos os de um arquivo. [`GET /v1/links`](/api-reference/endpoint/v1/storage/listLinks) lista os que valem.
 
-O link revogado para de abrir na hora. Ele também para quando o arquivo é trocado, movido, renomeado ou apagado: um link só abre a versão do arquivo de quando foi criado.
+O link revogado para de abrir na hora. Ele também para quando o arquivo é trocado, movido, renomeado, apagado ou [vence](/guides/storage/rules-and-expiry#validade-de-um-arquivo): um link só abre a versão do arquivo de quando foi criado.
+
+## Links de compartilhamento
+
+Para mandar um arquivo privado a alguém por mais tempo, ou com limite e senha, crie um link de compartilhamento:
+
+```bash
+curl -X POST "https://storage.camposcloud.com/v1/shares" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"id": "private/contratos/a.pdf", "expires": 604800, "max_downloads": 10, "password": "segredo-42"}'
+```
+
+| Campo | O que faz |
+| --- | --- |
+| `expires` | Por quantos segundos o link vale: de 60 a 2.592.000 (30 dias). O padrão é 7 dias. |
+| `max_downloads` | Quantos downloads o link permite, de 1 a 100.000. Sem este campo, não há limite. |
+| `password` | Uma senha de 4 a 128 caracteres. Só nos planos Pro e Empresarial. |
+| `disposition` | `attachment` faz o navegador baixar. |
+
+A resposta traz o endereço em `url`, que começa com `https://camposfiles.cloud/d/`, e o `link`, que serve para [revogar](#revogar-um-link). No painel, use **Compartilhar por link** no menu do arquivo e escolha 1 hora, 1 dia, 7 dias ou 30 dias.
+
+A aba **Links** e [`GET /v1/shares`](/api-reference/endpoint/v1/storage/listShares) mostram quantos downloads cada link já teve, como "3 de 10 downloads", e um cadeado nos que pedem senha.
+
+### Limite de downloads
+
+Um download conta quando o pedido não tem o cabeçalho `Range` ou começa no byte 0. Avançar um vídeo não conta.
+
+Depois do último download permitido, o link responde `410`. Os pedidos com `Range` ainda funcionam por 1 hora, para quem está assistindo não ser cortado no meio.
+
+### Senha
+
+Quem abre o link no navegador vê uma página do camposfiles.cloud pedindo a senha. A senha certa fica lembrada por 1 hora, num cookie só daquele link.
+
+Um programa manda a senha no cabeçalho `X-Share-Password`:
+
+```bash
+curl -o a.pdf "https://camposfiles.cloud/d/eyJhIjoi..." \
+  -H "X-Share-Password: segredo-42"
+```
+
+Depois de 5 senhas erradas, o link fica bloqueado por 15 minutos e responde `429`. A senha não aparece de novo na resposta nem na lista: mande para a pessoa por outro caminho, não junto com o link.
+
+### Quando o link não abre
+
+| Status | Por quê |
+| --- | --- |
+| `404` | O link venceu ou foi revogado, ou o arquivo foi trocado, apagado ou venceu. |
+| `410` | Os downloads chegaram ao limite. |
+| `429` | A senha errou 5 vezes. Espere 15 minutos. |
 
 ## Cache
 

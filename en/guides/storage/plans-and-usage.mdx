@@ -17,9 +17,32 @@ Campos Storage comes with the plan, with no charge for downloads. 1 GB is 1,000,
 
 Your teams' files count towards your space.
 
+## What each plan includes
+
+| Plan | [Folder rules](/en/guides/storage/rules-and-expiry#folder-rules) | [Link password](/en/guides/storage/serving-files#password) | [Metadata](/en/guides/storage/rules-and-expiry#metadata) | Expiry and cleanup under 7 days |
+| --- | --- | --- | --- | --- |
+| Free trial | 1 | No | No | No |
+| Starter | 5 | No | No | No |
+| Hobby | 5 | No | No | No |
+| Standard | 5 | No | No | No |
+| Pro | 10 | Yes | Yes | No |
+| Business (Empresarial) | 20 | Yes | Yes | Yes |
+
+What the plan does not include is refused with `403` and `UPGRADE_REQUIRED`. [`GET /v1/usage`](/en/api-reference/endpoint/v1/storage/usage) shows the account's limits in `limits`.
+
 ## Extra space
 
-In the **Business** plan (Empresarial), pick more space on the [plans page](https://camposcloud.com/en/plans), together with the memory. It comes in packs of 50 GB for R$ 10.00 per month each, up to 5,000 GB. They are paid with the plan, get the same discount for longer periods and renew with it.
+It comes in packs of 50 GB for R$ 10.00 per month each, renewed with the plan.
+
+- **Business:** pick them together with the memory on the [plans page](https://camposcloud.com/en/plans), up to 5,000 GB. Packs get the same discount for longer periods as the plan.
+- **Fixed plans:** in [Storage](https://camposcloud.com/dashboard/storage), click **More space** next to the meter. The maximum depends on the plan: Starter 2, Hobby 4, Standard 20 and Pro 100 packs.
+
+| Change | What happens |
+| --- | --- |
+| More packs in the middle of a period | You pay only for the days left until the plan ends, and the space comes in when the invoice is paid |
+| Fewer packs | Takes effect at renewal: the period is already paid. Until then, the space stays |
+| Renewal, automatic renewal and upgrade | The packs come along |
+| Scheduled change to a smaller plan | It only renews if the files fit in the new plan, with the packs it accepts |
 
 ## See your usage
 
@@ -27,13 +50,17 @@ The meter is at the top of the [Storage](https://camposcloud.com/dashboard/stora
 
 ## When the space runs out
 
-New uploads are refused with `403` and `STORAGE_QUOTA_EXCEEDED`. Existing files keep opening. Delete files or change plans to upload again.
+You get an e-mail when the files go past 80%, 95% and 100% of the space, once each.
+
+New uploads are refused with `403` and `STORAGE_QUOTA_EXCEEDED`. Existing files keep opening. Delete files, buy packs or change plans to upload again.
 
 ## When the plan ends
 
 | Moment | What happens |
 | --- | --- |
 | During the grace period | Files stay online and can be deleted, but nothing new is accepted |
-| After the grace period | No file opens, not even public ones |
+| After the grace period | No file opens, not even public ones. They are kept for 30 days |
+| Days 1, 15 and 28 | An e-mail tells the date when the files will be deleted |
+| After 30 days | The files are deleted for good and cannot be recovered |
 
-Renew before the end of the [grace period](/en/guides/why-an-application-stopped#plan-ended).
+Renew before the end of the [grace period](/en/guides/why-an-application-stopped#plan-ended) to keep your files. If you renew within the 30 days, they come back as they were, at the same addresses.

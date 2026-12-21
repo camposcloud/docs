@@ -21,8 +21,9 @@ Todo erro vem em JSON, com um texto em `error` e um código em `code`. Use o `co
 | `401` | `INVALID_TOKEN` | O token venceu, foi revogado ou está incompleto. Crie outro. |
 | `403` | `STORAGE_NOT_AVAILABLE` | O Campos Storage ainda não foi liberado para a sua conta. |
 | `403` | `PLAN_INACTIVE` | O plano venceu. Renove para voltar a enviar. |
-| `403` | `UPGRADE_REQUIRED` | O plano não inclui isto, como arquivos públicos no teste grátis. |
+| `403` | `UPGRADE_REQUIRED` | O plano não inclui isto, como arquivos públicos no teste grátis ou senha em link. Veja [o que cada plano inclui](/guides/storage/plans-and-usage#o-que-cada-plano-inclui). |
 | `403` | `TEAM_PERMISSION` | Peça a permissão a quem administra o time. |
+| `403` | `TOKEN_SCOPE` | O token não pode fazer isto. Um token de envio só envia com `PUT /v1/objects`. |
 | `404` | `TEAM_NOT_FOUND` | O time não existe ou você não está nele. |
 | `503` | `AUTHORIZATION_UNAVAILABLE` | Tente de novo em 5 segundos. |
 
@@ -33,15 +34,21 @@ Um token revogado pode continuar valendo por até 1 minuto.
 | Status | `code` | O que fazer |
 | --- | --- | --- |
 | `400` | `INVALID_PATH` | Confira as [regras de nome](/guides/storage/uploading#nomes). |
-| `400` | `BLOCKED_FILE_TYPE` | Programas e instaladores não são aceitos. Um `.zip` é. |
+| `400` | `BLOCKED_FILE_TYPE` | Programas e instaladores não são aceitos, nem com outro nome: o conteúdo é conferido. Um `.zip` é aceito. |
+| `400` | `RULE_FILE_TYPE` | Uma [regra da pasta](/guides/storage/rules-and-expiry#regras-de-pasta) não aceita esse tipo de arquivo. |
+| `400` | `INVALID_EXPIRE` | `expire` vai de 3600 a 157680000 segundos. Veja [validade](/guides/storage/rules-and-expiry#validade-de-um-arquivo). |
+| `400` | `INVALID_METADATA` | Até 5 chaves com valores em texto, 512 bytes no total. Veja [metadados](/guides/storage/rules-and-expiry#metadados). |
 | `400` | `CHECKSUM_MISMATCH` | O arquivo chegou diferente. Envie de novo. |
 | `400` | `INCOMPLETE_BODY` | A conexão caiu no meio. Envie de novo. |
 | `400` | `INVALID_PART` | Todas as partes precisam ter o mesmo tamanho, menos a última. |
+| `401` | `UPLOAD_TOKEN_SPENT` | O [token de envio](/guides/storage/uploading#envio-pelo-navegador) venceu ou já usou todos os envios. Crie outro. |
 | `403` | `STORAGE_QUOTA_EXCEEDED` | O espaço acabou. [Veja o uso](/guides/storage/plans-and-usage). |
+| `403` | `UPLOAD_TOKEN_SCOPE` | O caminho ou a visibilidade está fora do que o token de envio permite. Mande a mesma `visibility` do token. |
 | `404` | `UPLOAD_NOT_FOUND` | O envio em partes já terminou, foi cancelado ou ficou 24 horas parado. |
 | `409` | `OBJECT_ALREADY_EXISTS` | Use outro nome ou mande `overwrite=true`. |
 | `411` | `MISSING_CONTENT_LENGTH` | Mande o tamanho do corpo. Acontece ao enviar um stream sem tamanho conhecido. |
 | `413` | `FILE_TOO_LARGE` | Acima de 100 MB, envie em partes. Cada parte tem até 32 MB. |
+| `413` | `RULE_FILE_TOO_LARGE` | O arquivo passa do tamanho que a regra da pasta ou o token de envio aceita. |
 | `429` | `TOO_MANY_OPEN_UPLOADS` | Conclua ou cancele um dos 32 envios abertos. |
 
 ## Arquivos
@@ -54,12 +61,31 @@ Um token revogado pode continuar valendo por até 1 minuto.
 | `404` | `LINK_NOT_FOUND` | O link já venceu ou já foi revogado. |
 | `429` | `TOO_MANY_LINKS` | A conta tem 10.000 links valendo. Revogue alguns ou espere vencerem. |
 
+## Links de compartilhamento e regras
+
+| Status | `code` | O que fazer |
+| --- | --- | --- |
+| `400` | `INVALID_PARAMETER` | `expires` vai de 60 a 2592000 segundos, e `max_downloads` de 1 a 100000. |
+| `400` | `INVALID_PASSWORD` | A senha tem de 4 a 128 caracteres. |
+| `400` | `INVALID_PREFIX` | Uma pasta termina com `/`, como `fotos/`. Vazio é o espaço inteiro. |
+| `400` | `INVALID_RULE` | Cada regra precisa de `expire_days`, `types` ou `max_size`, e não pode haver duas com a mesma pasta e visibilidade. |
+| `403` | `TOO_MANY_RULES` | A conta já usa as regras do plano. Apague uma ou mude de plano. |
+
+Quem abre um link de compartilhamento pode receber:
+
+| Status | Por quê |
+| --- | --- |
+| `410` | Os downloads chegaram ao limite. |
+| `429` | A senha errou 5 vezes. O link volta em 15 minutos. |
+
 ## Dúvidas comuns
 
 **Troquei a imagem e o site mostra a antiga.** O navegador guardou a anterior. Use um nome novo ou um [cache menor](/guides/storage/serving-files#cache).
 
 **O link público responde 404.** O arquivo é privado, foi renomeado ou o plano está inativo.
 
-**O link temporário responde 404 antes de vencer.** Ele foi revogado, ou o arquivo foi trocado, movido ou apagado depois que o link foi criado.
+**O link temporário responde 404 antes de vencer.** Ele foi revogado, ou o arquivo foi trocado, movido, apagado ou venceu depois que o link foi criado.
+
+**Um arquivo sumiu sozinho.** Ele tinha [validade](/guides/storage/rules-and-expiry#validade-de-um-arquivo), ou a pasta tem uma [limpeza automática](/guides/storage/rules-and-expiry#limpeza-automática).
 
 **Meu HTML baixa em vez de abrir.** É de propósito: o Campos Storage não hospeda páginas. Para um site, [publique uma aplicação](/guides/deploying-an-application).

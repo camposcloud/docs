@@ -160,7 +160,9 @@ Um arquivo enviado para o bucket `public` abre em `https://camposfiles.cloud/<co
 
 - Um envio de uma vez vai até 100 MB. Acima disso, as ferramentas acima mandam em partes sozinhas.
 - O arquivo guarda o tipo (`Content-Type`). Cache e nome de download mudam pelo painel ou pela [API REST](/guides/storage/serving-files).
-- Programas e instaladores (`.exe`, `.msi` e parecidos) não são aceitos.
+- Os cabeçalhos `x-amz-meta-*` viram os [metadados](/guides/storage/rules-and-expiry#metadados) do arquivo em `PutObject`, no envio em partes e em `CopyObject` com `REPLACE`, e voltam em `GetObject` e `HeadObject`. A cópia mantém os da origem. Chaves acima do limite são descartadas sem erro, e nos planos sem metadados os cabeçalhos são ignorados, então o rclone continua funcionando.
+- As [regras da pasta](/guides/storage/rules-and-expiry#regras-de-pasta) valem aqui também: um tipo recusado responde `AccessDenied`, e um arquivo grande demais, `EntityTooLarge`.
+- Programas e instaladores (`.exe`, `.msi` e parecidos) não são aceitos, nem com outro nome: o conteúdo é conferido, e a resposta é `AccessDenied`.
 - Cada plano tem um limite de pedidos por segundo. Acima dele, a resposta é `SlowDown`, e as ferramentas esperam e tentam de novo.
 
 ## Problemas comuns
@@ -170,5 +172,6 @@ Um arquivo enviado para o bucket `public` abre em `https://camposfiles.cloud/<co
 | `InvalidAccessKeyId` | A chave foi revogada ou foi digitada errada. Crie outra no painel. |
 | `SignatureDoesNotMatch` | O segredo está errado ou incompleto. Copie de novo, ou crie outra chave. |
 | `NoSuchBucket` | O bucket só pode ser `public` ou `private`, e o endereço precisa ser no estilo de caminho. |
-| `AccessDenied` | A chave é só de leitura, o plano não está ativo, ou o plano não tem arquivos públicos. |
+| `AccessDenied` | A chave é só de leitura, o plano não está ativo, o plano não tem arquivos públicos, o arquivo é um programa, ou uma regra da pasta não aceita o tipo. |
+| `EntityTooLarge` | O arquivo passa do tamanho que uma regra da pasta aceita. |
 | `QuotaExceeded` | O espaço do plano acabou. Veja [Planos e uso](/guides/storage/plans-and-usage). |

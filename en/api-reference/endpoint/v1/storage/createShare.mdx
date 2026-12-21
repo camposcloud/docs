@@ -1,0 +1,10 @@
+---
+title: '/v1/shares'
+sidebarTitle: 'Create a share link'
+description: 'Creates a share link of up to 30 days, with a download limit and a password if you want.'
+openapi: 'api-reference/storage-openapi.json POST /v1/shares'
+---
+
+<Note>
+  A download counts when the request has no `Range` or starts at byte 0. See [share links](/en/guides/storage/serving-files#share-links).
+</Note>

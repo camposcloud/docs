@@ -1,22 +1,24 @@
 ---
 title: 'Upload files'
-description: 'Accepted names, files that already exist, and uploads in parts for large ones.'
+description: 'Accepted names, files that already exist, uploads in parts for large ones, and uploads from the browser.'
 icon: 'cloud-arrow-up'
 ---
 
-There are two ways to upload through the API:
+There are three ways to upload through the API:
 
 | Size | How |
 | --- | --- |
 | Up to 100 MB | A single request, with [`PUT /v1/objects`](/en/api-reference/endpoint/v1/storage/putObject) |
 | Above 100 MB, or an unstable connection | [In parts](#large-files-in-parts), which can be resumed |
+| From the browser of whoever uses your site, up to 100 MB | With an [upload token](#uploads-from-the-browser) |
 
 ## Names
 
 - The path has at most 900 bytes. Accents, spaces and emojis are accepted.
 - It cannot start or end with `/`, have `//`, use `.` or `..` as a folder, or have a backslash.
 - The file's type comes from its **extension**. A file without a known extension is always downloaded, not opened in the browser.
-- Programs and installers (`.exe`, `.msi`, `.bat`, `.apk`, `.jar`, `.dmg` and the like) are refused.
+- Programs and installers (`.exe`, `.msi`, `.bat`, `.apk`, `.jar`, `.dmg` and the like) are refused. So is a Windows, Linux or macOS program under another name: the content is checked.
+- A [folder rule](/en/guides/storage/rules-and-expiry#folder-rules) can limit the types and the size of files.
 
 For a public file nobody should guess, send `random_suffix=true`: `cat.png` becomes something like `cat-k3v9x2mq4r7t.png`.
 
@@ -31,6 +33,18 @@ By default, the upload **replaces** the file. To refuse instead, send `overwrite
 ## Check the content
 
 Send `checksum_sha256` with the file's SHA-256 in hexadecimal. If what arrived is different, the answer is `400` with `CHECKSUM_MISMATCH` and nothing is stored.
+
+## Expiry and metadata
+
+Send `expire` to have the file go away by itself after so many seconds, and `metadata` to keep up to 5 pieces of your own information with it:
+
+```bash
+curl -X PUT "https://storage.camposcloud.com/v1/objects?path=reports/today.pdf&expire=2592000&metadata=%7B%22customer%22%3A%2242%22%7D" \
+  -H "Authorization: Bearer $CAMPOSCLOUD_TOKEN" \
+  --data-binary @today.pdf
+```
+
+In an upload in parts, both go in the body of [`POST /v1/uploads`](/en/api-reference/endpoint/v1/storage/openUpload). The limits are in [Rules and expiry](/en/guides/storage/rules-and-expiry).
 
 ## Large files, in parts
 
@@ -83,3 +97,64 @@ console.log(stored.id, stored.size);
 - Each file has up to 2,048 parts, and the account can have up to 32 open uploads.
 - The parts count towards the quota while the upload is open.
 - An upload left idle for 24 hours is canceled and its parts are deleted.
+
+## Uploads from the browser
+
+For whoever uses your site to send a file straight to Campos Storage, without going through your server, use an **upload token**. Your server creates the token with [`POST /v1/upload-tokens`](/en/api-reference/endpoint/v1/storage/createUploadToken) and hands it to the browser.
+
+<Warning>
+  Never send the account token to the browser. Whoever has it can change all your files. An upload token only sends what you allowed.
+</Warning>
+
+| Field | What it does |
+| --- | --- |
+| `path` | The exact path the file will have. |
+| `prefix` | Instead of `path`, a folder ending in `/`. Empty, the default, is anywhere in the space. |
+| `visibility` | The file's visibility. The default is `private`. |
+| `max_size` | The largest size, in bytes. The default and the maximum are 100 MB. |
+| `expires` | For how many seconds the token works, from 60 to 3,600. The default is 10 minutes. |
+| `uses` | How many files the token can send, from 1 to 100. The default is 1. |
+
+On your server, after checking who is logged in:
+
+```js Server (Node.js)
+app.post("/upload-token", async (req, res) => {
+  const response = await fetch("https://storage.camposcloud.com/v1/upload-tokens", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.CAMPOSCLOUD_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ prefix: `avatars/${req.user.id}/`, visibility: "public", max_size: 5_000_000 }),
+  });
+  res.status(response.status).json(await response.json());
+});
+```
+
+In the browser, the file goes as the body of the request, with the same parameters as [`PUT /v1/objects`](/en/api-reference/endpoint/v1/storage/putObject). The `visibility` must be the token's:
+
+```js Browser
+const file = document.querySelector("input[type=file]").files[0];
+const { token, upload_url, prefix } = await fetch("/upload-token", { method: "POST" }).then((r) => r.json());
+
+const path = encodeURIComponent(prefix + file.name);
+const response = await fetch(`${upload_url}?path=${path}&visibility=public&random_suffix=true`, {
+  method: "PUT",
+  headers: { Authorization: "Bearer " + token },
+  body: file,
+});
+const stored = await response.json();
+if (!response.ok) throw new Error(stored.code);
+console.log(stored.url);
+```
+
+- The token only sends with `PUT /v1/objects`. On another route, the answer is `403` with `TOKEN_SCOPE`.
+- It never replaces a file that already exists: the answer is `409` with `OBJECT_ALREADY_EXISTS`, and the use goes back to the token. Use `random_suffix=true` to avoid repeated names.
+- It goes up to 100 MB, without uploads in parts.
+- It works from any website: the API accepts requests from other domains (CORS).
+
+| Status | `code` | Why |
+| --- | --- | --- |
+| `401` | `UPLOAD_TOKEN_SPENT` | The token expired or has used all its uploads. |
+| `403` | `UPLOAD_TOKEN_SCOPE` | The path or the visibility is outside what the token allows. |
+| `413` | `RULE_FILE_TOO_LARGE` | The file is over the token's `max_size`. |

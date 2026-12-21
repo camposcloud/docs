@@ -102,6 +102,28 @@
             }
           },
           {
+            "name": "expire",
+            "in": "query",
+            "required": false,
+            "description": "Em quantos segundos o arquivo some sozinho: de 3600 (1 hora) a 157680000 (5 anos). Menos de 7 dias só no Empresarial.",
+            "schema": {
+              "type": "integer",
+              "minimum": 3600,
+              "maximum": 157680000,
+              "example": 2592000
+            }
+          },
+          {
+            "name": "metadata",
+            "in": "query",
+            "required": false,
+            "description": "Um objeto JSON, codificado para a URL, como `{\"cliente\":\"42\"}`. Até 5 chaves com valores em texto, 512 bytes no total. Só nos planos Pro e Empresarial.",
+            "schema": {
+              "type": "string",
+              "example": "{\"cliente\":\"42\"}"
+            }
+          },
+          {
             "$ref": "#/components/parameters/team"
           }
         ],
@@ -146,6 +168,8 @@
                   "url": "https://camposfiles.cloud/0123456789abcdef/photos/cat.png",
                   "cache_control": null,
                   "disposition": null,
+                  "expires_at": null,
+                  "metadata": null,
                   "created_at": "2026-12-20T18:00:00.000Z",
                   "replaced": false
                 }
@@ -201,7 +225,7 @@
             }
           },
           "413": {
-            "description": "O arquivo passa de 100 MB. Envie em partes.",
+            "description": "O arquivo passa de 100 MB, ou do tamanho que uma regra da pasta aceita.",
             "content": {
               "application/json": {
                 "schema": {
@@ -326,6 +350,8 @@
                       "url": "https://camposfiles.cloud/0123456789abcdef/photos/cat.png",
                       "cache_control": null,
                       "disposition": null,
+                      "expires_at": null,
+                      "metadata": null,
                       "created_at": "2026-12-20T18:00:00.000Z"
                     }
                   ],
@@ -363,7 +389,7 @@
         "tags": [
           "Campos Storage"
         ],
-        "description": "Muda a visibilidade, o cache ou a forma de abrir de até 50 arquivos.",
+        "description": "Muda a visibilidade, o cache, a forma de abrir, a validade ou os metadados de até 50 arquivos.",
         "parameters": [
           {
             "$ref": "#/components/parameters/team"
@@ -411,6 +437,25 @@
                       "attachment",
                       null
                     ]
+                  },
+                  "expire": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 3600,
+                    "maximum": 157680000,
+                    "description": "Em quantos segundos, contados de agora, o arquivo some. `null` tira a validade. Menos de 7 dias só no Empresarial."
+                  },
+                  "metadata": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Troca todos os metadados. `null` tira. Até 5 chaves com valores em texto, 512 bytes no total. Só nos planos Pro e Empresarial."
                   }
                 }
               },
@@ -467,6 +512,8 @@
                         "url": "https://camposfiles.cloud/0123456789abcdef/reports/2026.pdf",
                         "cache_control": null,
                         "disposition": null,
+                        "expires_at": null,
+                        "metadata": null,
                         "created_at": "2026-12-20T18:00:00.000Z"
                       }
                     }
@@ -483,7 +530,7 @@
                   "$ref": "#/components/schemas/Error"
                 },
                 "example": {
-                  "error": "Send visibility, cache_control or disposition.",
+                  "error": "Send visibility, cache_control, disposition, expire or metadata.",
                   "code": "NOTHING_TO_CHANGE"
                 }
               }
@@ -679,6 +726,8 @@
                   "url": null,
                   "cache_control": null,
                   "disposition": null,
+                  "expires_at": null,
+                  "metadata": null,
                   "created_at": "2026-12-20T18:00:00.000Z"
                 }
               }
@@ -900,35 +949,15 @@
                     "links": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "link": {
-                            "type": "string",
-                            "description": "O que você manda para revogar."
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "url": {
-                            "type": "string"
-                          },
-                          "disposition": {
-                            "type": "string",
-                            "enum": [
-                              "inline",
-                              "attachment"
-                            ]
-                          },
-                          "expires_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "created_at": {
-                            "type": "string",
-                            "format": "date-time"
-                          }
-                        }
+                        "$ref": "#/components/schemas/Link"
                       }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Link"
+                      },
+                      "description": "A mesma lista que `links`."
                     }
                   }
                 },
@@ -940,7 +969,23 @@
                       "url": "https://camposfiles.cloud/d/eyJhIjoi...",
                       "disposition": "inline",
                       "expires_at": "2026-12-20T19:00:00.000Z",
-                      "created_at": "2026-12-20T18:00:00.000Z"
+                      "created_at": "2026-12-20T18:00:00.000Z",
+                      "max_downloads": null,
+                      "downloads": 0,
+                      "password": false
+                    }
+                  ],
+                  "shares": [
+                    {
+                      "link": "3f9a1c0b7e2d4a6b8c0d1e2f",
+                      "id": "private/reports/2026.pdf",
+                      "url": "https://camposfiles.cloud/d/eyJhIjoi...",
+                      "disposition": "inline",
+                      "expires_at": "2026-12-20T19:00:00.000Z",
+                      "created_at": "2026-12-20T18:00:00.000Z",
+                      "max_downloads": null,
+                      "downloads": 0,
+                      "password": false
                     }
                   ]
                 }
@@ -1029,6 +1074,322 @@
           "Campos Storage"
         ],
         "description": "Revoga um link temporário. Ele para de abrir na hora.",
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "description": "O `link` devolvido ao criar ou listar.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{24}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revogado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revoked": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "example": {
+                  "revoked": 1
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "O link não existe, já venceu ou já foi revogado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Link not found, expired or already revoked.",
+                  "code": "LINK_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/shares": {
+      "post": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Cria um link de compartilhamento de até 30 dias, com limite de downloads e senha se quiser.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "O id do arquivo: a visibilidade e o caminho.",
+                    "example": "private/contracts/a.pdf"
+                  },
+                  "expires": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 2592000,
+                    "default": 604800,
+                    "description": "Por quantos segundos o link vale: de 1 minuto a 30 dias. O padrão é 7 dias."
+                  },
+                  "max_downloads": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "description": "Quantos downloads o link permite. Sem este campo, não há limite."
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 128,
+                    "description": "Uma senha para abrir o link. Só nos planos Pro e Empresarial."
+                  },
+                  "disposition": {
+                    "type": "string",
+                    "enum": [
+                      "inline",
+                      "attachment"
+                    ],
+                    "description": "`attachment` faz o navegador baixar."
+                  }
+                }
+              },
+              "example": {
+                "id": "private/contracts/a.pdf",
+                "expires": 604800,
+                "max_downloads": 10,
+                "password": "segredo-42"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "O link criado. A senha não volta na resposta: `password` só diz se o link pede uma.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Link"
+                },
+                "example": {
+                  "link": "3f9a1c0b7e2d4a6b8c0d1e2f",
+                  "id": "private/contracts/a.pdf",
+                  "url": "https://camposfiles.cloud/d/eyJhIjoi...",
+                  "disposition": "inline",
+                  "expires_at": "2026-12-27T18:00:00.000Z",
+                  "max_downloads": 10,
+                  "downloads": 0,
+                  "password": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Um campo é inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "The password must have from 4 to 128 characters.",
+                  "code": "INVALID_PASSWORD"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "O plano não inclui senha em link, ou a conta ou o token não pode fazer isto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "The account's plan does not include this feature.",
+                  "code": "UPGRADE_REQUIRED"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "O arquivo não existe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "File not found.",
+                  "code": "OBJECT_NOT_FOUND"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A conta tem 10.000 links valendo. Revogue alguns.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "The account has too many active links. Revoke some of them.",
+                  "code": "TOO_MANY_LINKS"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Lista os links que ainda valem, com os downloads de cada um.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "description": "Só os links deste arquivo. Sem este campo, vêm os de todo o espaço.",
+            "schema": {
+              "type": "string",
+              "example": "private/reports/2026.pdf"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Quantos links.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Os links, os mais novos primeiro. A mesma lista vem em `shares` e em `links`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Link"
+                      }
+                    },
+                    "shares": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Link"
+                      },
+                      "description": "A mesma lista que `links`."
+                    }
+                  }
+                },
+                "example": {
+                  "shares": [
+                    {
+                      "link": "3f9a1c0b7e2d4a6b8c0d1e2f",
+                      "id": "private/reports/2026.pdf",
+                      "url": "https://camposfiles.cloud/d/eyJhIjoi...",
+                      "disposition": "inline",
+                      "expires_at": "2026-12-27T18:00:00.000Z",
+                      "created_at": "2026-12-20T18:00:00.000Z",
+                      "max_downloads": 10,
+                      "downloads": 3,
+                      "password": true
+                    }
+                  ],
+                  "links": [
+                    {
+                      "link": "3f9a1c0b7e2d4a6b8c0d1e2f",
+                      "id": "private/reports/2026.pdf",
+                      "url": "https://camposfiles.cloud/d/eyJhIjoi...",
+                      "disposition": "inline",
+                      "expires_at": "2026-12-27T18:00:00.000Z",
+                      "created_at": "2026-12-20T18:00:00.000Z",
+                      "max_downloads": 10,
+                      "downloads": 3,
+                      "password": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/shares/{link}": {
+      "delete": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Revoga um link de compartilhamento. Ele para de abrir na hora.",
         "parameters": [
           {
             "name": "link",
@@ -1210,6 +1571,8 @@
                   "url": "https://camposfiles.cloud/0123456789abcdef/brand/logo.png",
                   "cache_control": null,
                   "disposition": null,
+                  "expires_at": null,
+                  "metadata": null,
                   "created_at": "2026-12-20T18:00:00.000Z",
                   "moved": true,
                   "replaced": false
@@ -1343,6 +1706,19 @@
                       "attachment"
                     ],
                     "description": "`attachment` faz o navegador sempre baixar."
+                  },
+                  "expire": {
+                    "type": "integer",
+                    "minimum": 3600,
+                    "maximum": 157680000,
+                    "description": "Em quantos segundos o arquivo some sozinho: de 3600 (1 hora) a 157680000 (5 anos). Menos de 7 dias só no Empresarial."
+                  },
+                  "metadata": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "Até 5 chaves com valores em texto, 512 bytes no total. Só nos planos Pro e Empresarial."
                   }
                 }
               },
@@ -1874,6 +2250,8 @@
                   "url": null,
                   "cache_control": null,
                   "disposition": null,
+                  "expires_at": null,
+                  "metadata": null,
                   "created_at": "2026-12-20T18:00:00.000Z",
                   "replaced": false
                 }
@@ -1927,6 +2305,450 @@
                 }
               }
             }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/rules": {
+      "get": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Lista as regras de pasta do espaço.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "As regras deste espaço. `max` é quantas o plano permite na conta, e `used` quantas a conta tem somando todos os espaços.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Rule"
+                      }
+                    },
+                    "max": {
+                      "type": "integer"
+                    },
+                    "used": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "example": {
+                  "rules": [
+                    {
+                      "prefix": "uploads/",
+                      "visibility": null,
+                      "expire_days": 30,
+                      "types": [
+                        "png",
+                        "jpg",
+                        "webp"
+                      ],
+                      "max_size": 10000000
+                    }
+                  ],
+                  "max": 5,
+                  "used": 1
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Troca todas as regras de pasta do espaço. Mande a lista inteira, com as que devem ficar.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "rules"
+                ],
+                "properties": {
+                  "rules": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "$ref": "#/components/schemas/Rule"
+                    },
+                    "description": "Cada regra precisa de `expire_days`, `types` ou `max_size`. Não pode haver duas com a mesma pasta e visibilidade. Uma lista vazia apaga todas."
+                  }
+                }
+              },
+              "example": {
+                "rules": [
+                  {
+                    "prefix": "uploads/",
+                    "visibility": null,
+                    "expire_days": 30,
+                    "types": [
+                      "png",
+                      "jpg",
+                      "webp"
+                    ],
+                    "max_size": 10000000
+                  },
+                  {
+                    "prefix": "",
+                    "visibility": "private",
+                    "expire_days": 365,
+                    "types": null,
+                    "max_size": null
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "As regras guardadas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Rule"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "rules": [
+                    {
+                      "prefix": "uploads/",
+                      "visibility": null,
+                      "expire_days": 30,
+                      "types": [
+                        "png",
+                        "jpg",
+                        "webp"
+                      ],
+                      "max_size": 10000000
+                    },
+                    {
+                      "prefix": "",
+                      "visibility": "private",
+                      "expire_days": 365,
+                      "types": null,
+                      "max_size": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Uma regra é inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "A rule needs expire_days, types or max_size.",
+                  "code": "INVALID_RULE"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "O plano não permite mais regras (`TOO_MANY_RULES`), ou não permite limpeza em menos de 7 dias (`UPGRADE_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "The account's plan does not allow more folder rules.",
+                  "code": "TOO_MANY_RULES"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/rules/preview": {
+      "get": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Mostra quantos arquivos uma limpeza automática apagaria agora, antes de criar a regra.",
+        "parameters": [
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": false,
+            "description": "A pasta, terminando em `/`. Vazio é o espaço inteiro.",
+            "schema": {
+              "type": "string",
+              "example": "uploads/"
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "required": false,
+            "description": "Só os públicos ou só os privados. Sem este campo, os dois.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "public",
+                "private"
+              ]
+            }
+          },
+          {
+            "name": "expire_days",
+            "in": "query",
+            "required": false,
+            "description": "Apagar os arquivos enviados há mais de tantos dias.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1825,
+              "default": 30
+            }
+          },
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Quantos arquivos e quantos bytes seriam apagados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "files": {
+                      "type": "integer"
+                    },
+                    "bytes": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "example": {
+                  "files": 128,
+                  "bytes": 734003200
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Um parâmetro é inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "A folder ends with \"/\", like \"photos/\". Empty is the whole space.",
+                  "code": "INVALID_PREFIX"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/upload-tokens": {
+      "post": {
+        "tags": [
+          "Campos Storage"
+        ],
+        "description": "Cria um token de envio, para o navegador de quem usa o seu site enviar um arquivo direto para o Campos Storage.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/team"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "maxLength": 900,
+                    "description": "O caminho exato que o arquivo vai ter. Mande `path` ou `prefix`.",
+                    "example": "avatars/user-42.png"
+                  },
+                  "prefix": {
+                    "type": "string",
+                    "default": "",
+                    "description": "A pasta onde o arquivo pode ser enviado, terminando em `/`. Vazio é qualquer lugar do espaço.",
+                    "example": "uploads/"
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "private"
+                    ],
+                    "default": "private",
+                    "description": "A visibilidade que o arquivo vai ter."
+                  },
+                  "max_size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000,
+                    "default": 100000000,
+                    "description": "O tamanho máximo do arquivo, em bytes. Até 100 MB."
+                  },
+                  "expires": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 3600,
+                    "default": 600,
+                    "description": "Por quantos segundos o token vale: de 1 minuto a 1 hora."
+                  },
+                  "uses": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 1,
+                    "description": "Quantos arquivos o token envia."
+                  }
+                }
+              },
+              "example": {
+                "prefix": "uploads/",
+                "visibility": "public",
+                "max_size": 5000000,
+                "expires": 600,
+                "uses": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "O token. Mande-o para o navegador, que envia com `PUT {upload_url}?path=...` e `Authorization: Bearer <token>`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string",
+                      "description": "Começa com `ccut_`."
+                    },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "public",
+                        "private"
+                      ]
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Só quando o token foi criado com `path`."
+                    },
+                    "prefix": {
+                      "type": "string",
+                      "description": "Só quando o token foi criado sem `path`."
+                    },
+                    "max_size": {
+                      "type": "integer"
+                    },
+                    "uses": {
+                      "type": "integer"
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "upload_url": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "token": "ccut_eyJhIjoi...",
+                  "visibility": "public",
+                  "prefix": "uploads/",
+                  "max_size": 5000000,
+                  "uses": 1,
+                  "expires_at": "2026-12-20T18:10:00.000Z",
+                  "upload_url": "https://storage.camposcloud.com/v1/objects"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Um campo é inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "expires is in seconds, from 60 to 3600 (1 hour).",
+                  "code": "INVALID_PARAMETER"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -2005,7 +2827,11 @@
                     "objects": 342
                   },
                   "limits": {
-                    "publicFiles": true
+                    "publicFiles": true,
+                    "maxRules": 5,
+                    "metadata": false,
+                    "sharePassword": false,
+                    "shortExpiry": false
                   }
                 }
               }
@@ -2103,6 +2929,24 @@
               "null"
             ]
           },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Quando o arquivo some sozinho. `null`: não vence. Veja [Regras e validade](/guides/storage/rules-and-expiry)."
+          },
+          "metadata": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Os metadados do arquivo, ou `null`."
+          },
           "blocked": {
             "type": "boolean",
             "description": "Só aparece quando a equipe tirou o arquivo do ar."
@@ -2110,6 +2954,106 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "Link": {
+        "type": "object",
+        "properties": {
+          "link": {
+            "type": "string",
+            "description": "O que você manda para revogar."
+          },
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "disposition": {
+            "type": "string",
+            "enum": [
+              "inline",
+              "attachment"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "max_downloads": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Quantos downloads o link permite. `null`: sem limite."
+          },
+          "downloads": {
+            "type": "integer",
+            "description": "Quantos downloads já contaram."
+          },
+          "password": {
+            "type": "boolean",
+            "description": "Se o link pede senha."
+          }
+        }
+      },
+      "Rule": {
+        "type": "object",
+        "required": [
+          "prefix"
+        ],
+        "properties": {
+          "prefix": {
+            "type": "string",
+            "description": "A pasta, terminando em `/`, como `fotos/`. Vazio vale para o espaço inteiro.",
+            "example": "photos/"
+          },
+          "visibility": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "public",
+              "private",
+              null
+            ],
+            "description": "Só os públicos ou só os privados. `null` vale para os dois."
+          },
+          "expire_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 1825,
+            "description": "Limpeza automática: apaga os arquivos da pasta enviados há mais de tantos dias. Menos de 7 só no Empresarial."
+          },
+          "types": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string"
+            },
+            "description": "As extensões aceitas na pasta, como `[\"png\", \"jpg\"]`. Maiúsculas e o ponto na frente são ignorados."
+          },
+          "max_size": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 10737418240,
+            "description": "O tamanho máximo de cada arquivo, em bytes. Até 10 GiB."
           }
         }
       }

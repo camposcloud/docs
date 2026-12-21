@@ -160,7 +160,9 @@ A file uploaded to the `public` bucket opens at `https://camposfiles.cloud/<acco
 
 - A single upload goes up to 100 MB. Above that, the tools above send in parts by themselves.
 - The file keeps its type (`Content-Type`). Cache and download name change in the dashboard or with the [REST API](/en/guides/storage/serving-files).
-- Programs and installers (`.exe`, `.msi` and similar) are not accepted.
+- `x-amz-meta-*` headers become the file's [metadata](/en/guides/storage/rules-and-expiry#metadata) on `PutObject`, on multipart uploads and on `CopyObject` with `REPLACE`, and come back on `GetObject` and `HeadObject`. A copy keeps the source's metadata. Keys beyond the limits are dropped without an error, and on plans without metadata the headers are ignored, so rclone keeps working.
+- [Folder rules](/en/guides/storage/rules-and-expiry#folder-rules) apply here too: a refused type answers `AccessDenied`, and a file that is too large, `EntityTooLarge`.
+- Programs and installers (`.exe`, `.msi` and similar) are not accepted, not even under another name: the content is checked, and the answer is `AccessDenied`.
 - Each plan has a limit of requests per second. Above it, the answer is `SlowDown`, and the tools wait and try again.
 
 ## Common problems
@@ -170,5 +172,6 @@ A file uploaded to the `public` bucket opens at `https://camposfiles.cloud/<acco
 | `InvalidAccessKeyId` | The key was revoked or mistyped. Create another one in the dashboard. |
 | `SignatureDoesNotMatch` | The secret is wrong or incomplete. Copy it again, or create another key. |
 | `NoSuchBucket` | The bucket can only be `public` or `private`, and the endpoint must use path-style. |
-| `AccessDenied` | The key is read only, the plan is not active, or the plan has no public files. |
+| `AccessDenied` | The key is read only, the plan is not active, the plan has no public files, the file is a program, or a folder rule does not accept its type. |
+| `EntityTooLarge` | The file is over the size a folder rule accepts. |
 | `QuotaExceeded` | The plan's space ran out. See [Plans and usage](/en/guides/storage/plans-and-usage). |
