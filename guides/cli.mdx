@@ -54,4 +54,13 @@ Os comandos de deploy do GitHub valem para aplicações ligadas a um repositóri
 - Rode `campos teams` para listar seus times e `campos team use` para escolher um. Use `campos --team meu-time apps` para escolher um time em um comando só.
 - Rode `campos plan` para ver o uso e a renovação do plano, ou `campos plan --open` para abrir a página da conta.
 
+## Arquivos do Campos Storage
+
+- Rode `campos storage ls` para listar os arquivos privados, ou `campos storage ls --public` para os públicos.
+- Rode `campos storage upload ./foto.png fotos/foto.png --public` para enviar e ver o endereço público. Uma pasta inteira também vai, e arquivos acima de 90 MB vão em partes.
+- Rode `campos storage url relatorio.pdf --expires 1h` para um link temporário, ou `campos storage share relatorio.pdf --expires 7d --max-downloads 10 --password` para um [link de compartilhamento](/guides/storage/serving-files#links-de-compartilhamento). A senha é pedida sem aparecer na tela.
+- Rode `campos storage sync ./backups backups/` para enviar só o que mudou. Com `--delete`, apaga o que não existe mais na pasta local; `--dry-run` mostra o que faria.
+- Rode `campos storage download`, `campos storage rm` e `campos storage usage` para baixar, apagar e ver o uso.
+- Rode `campos storage keys create backup` para criar uma [chave S3](/guides/storage/s3). O segredo aparece uma vez só.
+
 Rode `campos --help` para a lista completa de comandos, ou `campos db create --help` para as opções de um comando.

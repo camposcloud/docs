@@ -103,6 +103,7 @@ Start with “Which CamposCloud account is connected?” Then try a request like
 - “Create a Node.js app called `store-api` from `/home/dev/projects/store-api` with 512 MB of memory and the start command `npm start`.”
 - “Create a PostgreSQL database called `store-db` with 512 MB of memory, user `store`, and database name `store`. Ask for the password before creating it.”
 - “Set `LOG_LEVEL` to `info` in `store-api` and list the variable names.”
+- “Upload `/home/dev/report.pdf` to Campos Storage and create a link that lasts 7 days, with up to 10 downloads.”
 
 ## Give the docs to an AI that writes code
 
@@ -110,9 +111,9 @@ If your assistant writes code that calls the API, instead of using the MCP serve
 
 ## Confirm irreversible actions
 
-Six actions require confirmation: delete an application and its files, delete selected files or folders, delete a database and its data, change a database password and invalidate the old one, remove a team member, and delete a team.
+Seven actions require confirmation: delete an application and its files, delete selected files or folders, delete a database and its data, change a database password and invalidate the old one, remove a team member, delete a team, and delete Campos Storage files.
 
-If your client shows a form, review the action and type the exact name shown. For file deletion, type the application name. For member removal, type the member's name.
+If your client shows a form, review the action and type the exact name shown. For file deletion, type the application name. For Campos Storage files, type the file name, or the number of files, like "3 arquivos". For member removal, type the member's name.
 
 If your client does not support the form, the assistant must show you the action and ask for approval. After you approve, it repeats the request with a single-use confirmation code. The code expires after two minutes and only applies to the original action and target.
 
@@ -142,3 +143,4 @@ Tool names start with `campos_`. You can ask for the task in plain language.
 | Environment variables | List variables, set a value, or remove a variable. |
 | Databases | List, inspect, create, update, start, stop, restart, and delete. Read logs, metrics, and activity, get a connection address, and change credentials. |
 | Teams | List, inspect, create, rename, and delete. Invite or remove members, resend or revoke invitations, and manage member roles and permissions. |
+| Campos Storage | List files, inspect a file, upload a local file (up to 100 MB), create temporary and share links (with expiry, limit and password), list and revoke links, see usage, and delete files. |

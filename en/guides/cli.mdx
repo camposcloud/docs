@@ -54,4 +54,13 @@ GitHub deployment commands apply to applications connected to a GitHub repositor
 - Run `campos teams` to list your teams and `campos team use` to select one. Use `campos --team my-team apps` to select a team for a single command.
 - Run `campos plan` to check plan usage and renewal, or `campos plan --open` to open the account page.
 
+## Campos Storage files
+
+- Run `campos storage ls` to list private files, or `campos storage ls --public` for public ones.
+- Run `campos storage upload ./photo.png photos/photo.png --public` to upload and see the public address. A whole folder works too, and files above 90 MB go in parts.
+- Run `campos storage url report.pdf --expires 1h` for a temporary link, or `campos storage share report.pdf --expires 7d --max-downloads 10 --password` for a [share link](/en/guides/storage/serving-files#share-links). The password is asked without showing on screen.
+- Run `campos storage sync ./backups backups/` to upload only what changed. With `--delete`, it removes what no longer exists in the local folder; `--dry-run` shows what it would do.
+- Run `campos storage download`, `campos storage rm` and `campos storage usage` to download, delete and see usage.
+- Run `campos storage keys create backup` to create an [S3 key](/en/guides/storage/s3). The secret shows only once.
+
 Run `campos --help` for the full command list, or `campos db create --help` for the options of an individual command.
