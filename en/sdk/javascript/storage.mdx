@@ -64,7 +64,7 @@ const shared = await sdk.storage.share("private/backups/db.tar.gz", { expires: 3
 await sdk.storage.revokeShare(shared.link);
 ```
 
-`share` creates a [share link](/en/guides/storage/serving-files#share-links) of up to 30 days (7 by default). Passwords are on the Pro and Business plans. `shares` lists the active links and `revokeLinks(id)` revokes every link of a file.
+`share` creates a [share link](/en/guides/storage/serving-files#share-links) of up to 30 days (7 by default). Passwords are on the paid plans. `shares` lists the active links and `revokeLinks(id)` revokes every link of a file.
 
 ## Uploads from the browser
 
