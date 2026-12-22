@@ -64,7 +64,7 @@ const shared = await sdk.storage.share("private/backups/banco.tar.gz", { expires
 await sdk.storage.revokeShare(shared.link);
 ```
 
-`share` cria um [link de compartilhamento](/guides/storage/serving-files#links-de-compartilhamento) de até 30 dias (padrão de 7). A senha está disponível nos planos Pro e Empresarial. `shares` lista os links ativos e `revokeLinks(id)` revoga todos os links de um arquivo.
+`share` cria um [link de compartilhamento](/guides/storage/serving-files#links-de-compartilhamento) de até 30 dias (padrão de 7). A senha está disponível nos planos pagos. `shares` lista os links ativos e `revokeLinks(id)` revoga todos os links de um arquivo.
 
 ## Envio pelo navegador
 

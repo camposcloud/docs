@@ -57,7 +57,7 @@ curl -X POST "https://storage.camposcloud.com/v1/shares" \
 | --- | --- |
 | `expires` | For how many seconds the link works: from 60 to 2,592,000 (30 days). The default is 7 days. |
 | `max_downloads` | How many downloads the link allows, from 1 to 100,000. Without this field, there is no limit. |
-| `password` | A password of 4 to 128 characters. Only in the Pro and Business plans. |
+| `password` | A password of 4 to 128 characters. Only in the paid plans. |
 | `disposition` | `attachment` makes browsers download it. |
 
 The response has the address in `url`, which starts with `https://camposfiles.cloud/d/`, and the `link`, which you use to [revoke it](#revoke-a-link). In the dashboard, use **Share by link** in the file's menu and pick 1 hour, 1 day, 7 days or 30 days.

@@ -1180,7 +1180,7 @@
                     "type": "string",
                     "minLength": 4,
                     "maxLength": 128,
-                    "description": "A password to open the link. Only in the Pro and Business plans."
+                    "description": "A password to open the link. Only in the paid plans."
                   },
                   "disposition": {
                     "type": "string",
@@ -2830,7 +2830,7 @@
                     "publicFiles": true,
                     "maxRules": 5,
                     "metadata": false,
-                    "sharePassword": false,
+                    "sharePassword": true,
                     "shortExpiry": false
                   }
                 }
