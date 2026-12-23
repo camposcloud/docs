@@ -12,7 +12,7 @@ Use Node.js 22.12 or later with npm. This guide covers `@camposcloud/mcp` versio
 
 1. In the CamposCloud dashboard, open **Perfil → Desenvolvedor**.
 2. Create a token just for the assistant, give it a recognizable name, and set an expiration date. Your account can have several tokens, each with its own expiration.
-3. Copy the token, which starts with `cc_pat_`, and use it as `CAMPOS_TOKEN` in your client's configuration. The token uses your account's permissions.
+3. Copy the token, which starts with `cc_pat_`, and use it as `CAMPOS_TOKEN` in your client's configuration. With **Whole account**, the assistant can do everything you can; with **Choose permissions**, only what you select. See [Token permissions](/en/api-reference/authentication#token-permissions).
 
 <Warning>
   Keep the token out of chat and version control. If it leaks, revoke it in **Perfil → Desenvolvedor** and configure a new token.

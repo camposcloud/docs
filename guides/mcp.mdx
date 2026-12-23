@@ -12,7 +12,7 @@ Use Node.js 22.12 ou mais novo, com npm. Este guia cobre o `@camposcloud/mcp` ve
 
 1. No painel da CamposCloud, abra **Perfil → Desenvolvedor**.
 2. Crie um token só para o assistente, com um nome fácil de reconhecer e uma data de validade. Sua conta pode ter vários tokens, cada um com a sua validade.
-3. Copie o token, que começa com `cc_pat_`, e use como `CAMPOS_TOKEN` na configuração do seu cliente. O token tem as mesmas permissões da sua conta.
+3. Copie o token, que começa com `cc_pat_`, e use como `CAMPOS_TOKEN` na configuração do seu cliente. Com **Conta toda**, o assistente pode tudo o que você pode; com **Escolher permissões**, só o que você marcar. Veja [Permissões do token](/api-reference/authentication#permissões-do-token).
 
 <Warning>
   Não ponha o token no chat nem no controle de versão. Se ele vazar, revogue em **Perfil → Desenvolvedor** e configure um token novo.

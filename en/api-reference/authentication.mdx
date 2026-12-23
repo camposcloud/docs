@@ -16,6 +16,42 @@ Create one token per use, such as the CLI, a server or a CI. An account can have
   Dont share your API Key with anyone, it is a secret key that allows access to your account.
 </Danger>
 
+## Token permissions
+
+When you create the token, you choose its access:
+
+- **Whole account**: the token does everything you do in the API. This is what the CLI and the VS Code extension expect.
+- **Choose permissions**: the token only does what you select. A deploy token, for example, only needs to upload files and control the application.
+
+| Permission | What it allows |
+| --- | --- |
+| `apps:read` | See applications, logs, metrics, stops, deploy logs and the available runtimes |
+| `apps:control` | Start, stop, restart, redeploy and roll back |
+| `apps:write` | Create, configure and delete applications |
+| `apps:env` | See the environment variables and, together with `apps:write`, change them |
+| `files:read` | List and download the files of the applications |
+| `files:write` | Create, move, rename, delete and upload files, including a new version |
+| `databases:read` | See databases, logs, metrics and usage |
+| `databases:control` | Start, stop and restart databases |
+| `databases:write` | Create, configure and delete databases, and generate a new password |
+| `backups:read` | See and download database backups |
+| `backups:write` | Create, restore and delete database backups |
+| `storage:read` | Read the files in Campos Storage |
+| `storage:write` | Upload and delete files in Campos Storage |
+| `teams:read` | See the teams |
+| `teams:write` | Create, change and delete teams, members and invites |
+| `account:read` | See the name, email and plan of the account (`GET /v1/users/@me`) |
+
+If you want, limit the token to some applications and databases in **Where the token works**. The API's lists then only return the chosen ones, and the token cannot create applications or databases of the limited kind.
+
+The permissions and the chosen resources do not change afterwards: to change them, create another token and revoke the old one. Tokens created before this option keep their access to the whole account.
+
+A token can never do more than you: in a team, the permissions of your role also apply.
+
+<Note>
+  The files of an application can hold passwords, such as a `.env` you uploaded. Only allow `files:read` to whoever may see them.
+</Note>
+
 ## Using the API Key
 To use the API Key, you need to add it to the `Authorization` header of your requests, using the `Bearer` scheme. The format is as follows:
 
@@ -52,3 +88,18 @@ When the request cannot be authenticated, the API answers with the status `401` 
 | `Invalid developer token format` | The token does not have the two parts separated by a colon. |
 | `Developer token not found or invalid` | The account of the token does not exist or has no API Key. |
 | `Invalid developer token` | The token does not match the current API Key of the account (for example, a newer one was generated). |
+
+When the token exists but has no access to what was asked, the API answers `403` with a `code`:
+
+```json
+{
+  "error": "This token does not have the permission this request needs: apps:control.",
+  "code": "TOKEN_SCOPE",
+  "scope": "apps:control"
+}
+```
+
+| `code` | Cause |
+| --- | --- |
+| `TOKEN_SCOPE` | The token lacks the permission in `scope`. Without `scope`, the route only takes a token with access to the whole account. |
+| `TOKEN_RESOURCE` | The token is limited to other applications or databases, or tried to create a new one. |
