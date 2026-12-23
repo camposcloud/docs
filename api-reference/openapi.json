@@ -4837,6 +4837,11 @@
                       "items": {
                         "$ref": "#/components/schemas/ApplicationStop"
                       }
+                    },
+                    "nextAttemptAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time",
+                      "description": "When the platform tries to start the app again after it crashed. `null` when no attempt is scheduled: the app is on, it was stopped on purpose, or automatic restart is off."
                     }
                   }
                 }
