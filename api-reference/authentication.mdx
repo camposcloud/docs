@@ -16,6 +16,42 @@ Crie um token para cada uso, como a CLI, um servidor ou um CI. A conta pode ter 
   Não compartilhe a sua API Key com ninguém. Ela é uma chave secreta que dá acesso à sua conta.
 </Danger>
 
+## Permissões do token
+
+Ao criar o token, você escolhe o acesso dele:
+
+- **Conta toda**: o token faz tudo o que você faz na API. É o que a CLI e a extensão do VS Code esperam.
+- **Escolher permissões**: o token só faz o que você marcar. Um token de deploy, por exemplo, só precisa enviar arquivos e controlar a aplicação.
+
+| Permissão | O que libera |
+| --- | --- |
+| `apps:read` | Ver aplicações, logs, métricas, paradas, registros de deploy e as linguagens disponíveis |
+| `apps:control` | Ligar, desligar, reiniciar, refazer o deploy e voltar à versão anterior |
+| `apps:write` | Criar, configurar e excluir aplicações |
+| `apps:env` | Ver as variáveis de ambiente e, junto de `apps:write`, alterá-las |
+| `files:read` | Listar e baixar os arquivos das aplicações |
+| `files:write` | Criar, mover, renomear, excluir e enviar arquivos, inclusive uma nova versão |
+| `databases:read` | Ver bancos, logs, métricas e consumo |
+| `databases:control` | Ligar, desligar e reiniciar bancos |
+| `databases:write` | Criar, configurar e excluir bancos, e gerar uma senha nova |
+| `backups:read` | Ver e baixar os backups dos bancos |
+| `backups:write` | Criar, restaurar e excluir backups dos bancos |
+| `storage:read` | Ler os arquivos do Campos Storage |
+| `storage:write` | Enviar e excluir arquivos do Campos Storage |
+| `teams:read` | Ver os times |
+| `teams:write` | Criar, alterar e excluir times, membros e convites |
+| `account:read` | Ver nome, e-mail e plano da conta (`GET /v1/users/@me`) |
+
+Se quiser, limite o token a algumas aplicações e bancos em **Onde o token vale**. As listas da API passam a trazer só os escolhidos, e o token não cria aplicações nem bancos do tipo limitado.
+
+As permissões e os escolhidos não mudam depois: para mudar, crie outro token e revogue o antigo. Os tokens criados antes desta opção continuam com acesso à conta toda.
+
+Um token nunca pode mais do que você: num time, valem também as permissões do seu cargo.
+
+<Note>
+  Os arquivos de uma aplicação podem conter senhas, como um `.env` que você enviou. Só libere `files:read` para quem pode vê-los.
+</Note>
+
 ## Usando a API Key
 
 Para usar a API Key, ponha no cabeçalho `Authorization` das suas requisições, com o esquema `Bearer`. O formato é este:
@@ -54,3 +90,18 @@ Quando o pedido não pode ser autenticado, a API responde com o status `401` e u
 | `Invalid developer token format` | O token não tem as duas partes separadas por dois-pontos. |
 | `Developer token not found or invalid` | A conta do token não existe ou não tem API Key. |
 | `Invalid developer token` | O token não bate com a API Key atual da conta (por exemplo, uma mais nova foi gerada). |
+
+Quando o token existe mas não tem acesso ao que foi pedido, a API responde `403` com um `code`:
+
+```json
+{
+  "error": "This token does not have the permission this request needs: apps:control.",
+  "code": "TOKEN_SCOPE",
+  "scope": "apps:control"
+}
+```
+
+| `code` | Causa |
+| --- | --- |
+| `TOKEN_SCOPE` | Falta ao token a permissão que está em `scope`. Sem `scope`, a rota só aceita um token com acesso à conta toda. |
+| `TOKEN_RESOURCE` | O token está limitado a outras aplicações ou bancos, ou tentou criar um novo. |

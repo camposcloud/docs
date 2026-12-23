@@ -4960,8 +4960,13 @@
           },
           "code": {
             "type": "string",
-            "description": "Identificador estável do erro, legível por máquina. Presente em muitos erros; compare com ele em vez de comparar com a mensagem. Exemplos: `PLAN_MEMORY_LIMIT`, `APPLICATION_NOT_FOUND`, `DATABASE_NOT_FOUND`, `MAIN_FILE_INVALID`, `ENV_DUPLICATE_KEY`, `CUSTOM_DOMAIN_IN_USE`, `CUSTOM_DOMAIN_RESERVED`, `CUSTOM_DOMAIN_NOT_CLOUDFLARE`, `CUSTOM_DOMAIN_NO_PENDING`, `CUSTOM_DOMAIN_TXT_NOT_FOUND`.",
+            "description": "Identificador estável do erro, legível por máquina. Presente em muitos erros; compare com ele em vez de comparar com a mensagem. Exemplos: `PLAN_MEMORY_LIMIT`, `APPLICATION_NOT_FOUND`, `DATABASE_NOT_FOUND`, `MAIN_FILE_INVALID`, `ENV_DUPLICATE_KEY`, `CUSTOM_DOMAIN_IN_USE`, `CUSTOM_DOMAIN_RESERVED`, `CUSTOM_DOMAIN_NOT_CLOUDFLARE`, `CUSTOM_DOMAIN_NO_PENDING`, `CUSTOM_DOMAIN_TXT_NOT_FOUND`, `TOKEN_SCOPE`, `TOKEN_RESOURCE`.",
             "example": "PLAN_MEMORY_LIMIT"
+          },
+          "scope": {
+            "type": "string",
+            "description": "Só com `TOKEN_SCOPE`: a permissão que falta ao token usado.",
+            "example": "apps:control"
           }
         }
       },
@@ -7632,7 +7637,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Seu token da API da CamposCloud, enviado como `Authorization: Bearer <token>`."
+        "description": "Seu token da API da CamposCloud, enviado como `Authorization: Bearer <token>`. Um token com permissões escolhidas recebe `403` com `TOKEN_SCOPE` ou `TOKEN_RESOURCE` no que não alcança."
       }
     }
   }

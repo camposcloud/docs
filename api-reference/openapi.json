@@ -4837,6 +4837,11 @@
                       "items": {
                         "$ref": "#/components/schemas/ApplicationStop"
                       }
+                    },
+                    "nextAttemptAt": {
+                      "type": ["string", "null"],
+                      "format": "date-time",
+                      "description": "When the platform tries to start the app again after it crashed. `null` when no attempt is scheduled: the app is on, it was stopped on purpose, or automatic restart is off."
                     }
                   }
                 }
@@ -4960,8 +4965,13 @@
           },
           "code": {
             "type": "string",
-            "description": "Stable, machine-readable identifier of the error. Present on many errors; compare against it instead of the message. Examples: `PLAN_MEMORY_LIMIT`, `APPLICATION_NOT_FOUND`, `DATABASE_NOT_FOUND`, `MAIN_FILE_INVALID`, `ENV_DUPLICATE_KEY`, `CUSTOM_DOMAIN_IN_USE`, `CUSTOM_DOMAIN_RESERVED`, `CUSTOM_DOMAIN_NOT_CLOUDFLARE`, `CUSTOM_DOMAIN_NO_PENDING`, `CUSTOM_DOMAIN_TXT_NOT_FOUND`.",
+            "description": "Stable, machine-readable identifier of the error. Present on many errors; compare against it instead of the message. Examples: `PLAN_MEMORY_LIMIT`, `APPLICATION_NOT_FOUND`, `DATABASE_NOT_FOUND`, `MAIN_FILE_INVALID`, `ENV_DUPLICATE_KEY`, `CUSTOM_DOMAIN_IN_USE`, `CUSTOM_DOMAIN_RESERVED`, `CUSTOM_DOMAIN_NOT_CLOUDFLARE`, `CUSTOM_DOMAIN_NO_PENDING`, `CUSTOM_DOMAIN_TXT_NOT_FOUND`, `TOKEN_SCOPE`, `TOKEN_RESOURCE`.",
             "example": "PLAN_MEMORY_LIMIT"
+          },
+          "scope": {
+            "type": "string",
+            "description": "Only with `TOKEN_SCOPE`: the permission the token used is missing.",
+            "example": "apps:control"
           }
         }
       },
@@ -7632,7 +7642,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Your CamposCloud API token, sent as `Authorization: Bearer <token>`."
+        "description": "Your CamposCloud API token, sent as `Authorization: Bearer <token>`. A token with chosen permissions gets `403` with `TOKEN_SCOPE` or `TOKEN_RESOURCE` on what it does not reach."
       }
     }
   }
