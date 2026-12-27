@@ -72,6 +72,78 @@ Put the string in an [environment variable](/en/guides/deploying-an-application#
   A password with characters such as `@`, `:` or `/` breaks the connection string unless it is URL encoded. Prefer a long password made of letters and numbers.
 </Danger>
 
+## Connect with SSL
+
+PostgreSQL databases accept SSL connections, which encrypt the data between your application and the database. There is nothing to turn on and no restart, and applications that connect without SSL keep working.
+
+<Steps>
+  <Step title="Download the certificate">
+    In the dashboard, open the database while it is running, go to **Connection**, turn on **Connect with SSL** and click **Download certificate**.
+  </Step>
+  <Step title="Put the file in your project">
+    Keep the file (for example, `store-ca.crt`) in the folder the application runs from. It is not a secret: the application uses it to check that it is talking to the right database.
+  </Step>
+  <Step title="Use the address with SSL">
+    Copy the address from the dashboard with SSL turned on, or add `?sslmode=verify-full&sslrootcert=store-ca.crt` to the one you already use.
+  </Step>
+</Steps>
+
+<CodeGroup>
+
+```javascript Node.js (pg)
+import pg from "pg";
+
+// DATABASE_URL="postgresql://<username>:<password>@<host>:<port>/<database>?sslmode=verify-full&sslrootcert=store-ca.crt"
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const { rows } = await pool.query("select now()");
+```
+
+```javascript Node.js (postgres)
+import postgres from "postgres";
+
+// DATABASE_URL="postgresql://<username>:<password>@<host>:<port>/<database>?sslmode=verify-full&sslrootcert=store-ca.crt"
+const sql = postgres(process.env.DATABASE_URL);
+const rows = await sql`select now()`;
+```
+
+```python Python
+import os, psycopg
+
+# DATABASE_URL="postgresql://<username>:<password>@<host>:<port>/<database>?sslmode=verify-full&sslrootcert=store-ca.crt"
+with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
+    rows = connection.execute("select now()").fetchall()
+```
+
+```bash Terminal
+psql "postgresql://<username>:<password>@<host>:<port>/<database>?sslmode=verify-full&sslrootcert=store-ca.crt"
+```
+
+</CodeGroup>
+
+If your library takes the certificate in the code instead of in the address, use the address without the SSL parameters and pass the file's content:
+
+```javascript
+import fs from "node:fs";
+import pg from "pg";
+
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { ca: fs.readFileSync("store-ca.crt", "utf8") },
+});
+```
+
+<Warning>
+  Do not use `rejectUnauthorized: false`. It encrypts the connection but stops checking that the other side really is your database.
+</Warning>
+
+| Message | What to do |
+| --- | --- |
+| `unable to verify the first certificate` | The address has `sslmode=require` but the certificate is missing. Use `sslmode=verify-full&sslrootcert=store-ca.crt` instead. |
+| `ENOENT: no such file or directory` | The application did not find the file. Check its name and the folder the application runs from. |
+| `does not match certificate's altnames` | Connect through the `host` shown in the dashboard, not through an IP or another name. |
+
+Each database has its own certificate: with two databases, download both files.
+
 ## Changing it
 
 - **Name or memory:** [`PUT /v1/databases/{databaseId}`](/en/api-reference/endpoint/v1/databases/update). A memory change only applies the next time the database is started, stopped or restarted, and `restartRequired` is `true` until then.

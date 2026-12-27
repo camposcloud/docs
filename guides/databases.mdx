@@ -72,6 +72,78 @@ Ponha o endereço numa [variável de ambiente](/guides/deploying-an-application#
   Uma senha com caracteres como `@`, `:` ou `/` quebra o endereço de conexão, a não ser que esteja codificada para URL. Prefira uma senha longa só com letras e números.
 </Danger>
 
+## Conecte com SSL
+
+Os bancos PostgreSQL aceitam conexões com SSL, que criptografa os dados entre a sua aplicação e o banco. Não é preciso ligar nada nem reiniciar o banco, e quem conecta sem SSL continua conectando.
+
+<Steps>
+  <Step title="Baixe o certificado">
+    No painel, abra o banco com ele ligado, vá em **Conexão**, ative **Conectar com SSL** e clique em **Baixar certificado**.
+  </Step>
+  <Step title="Coloque o arquivo no projeto">
+    Deixe o arquivo (por exemplo, `loja-ca.crt`) na pasta de onde a aplicação roda. Ele não é secreto: serve para a aplicação conferir que está falando com o banco certo.
+  </Step>
+  <Step title="Use o endereço com SSL">
+    Copie o endereço do painel com o SSL ativado, ou acrescente `?sslmode=verify-full&sslrootcert=loja-ca.crt` ao que você já usa.
+  </Step>
+</Steps>
+
+<CodeGroup>
+
+```javascript Node.js (pg)
+import pg from "pg";
+
+// DATABASE_URL="postgresql://<username>:<password>@<host>:<port>/<database>?sslmode=verify-full&sslrootcert=loja-ca.crt"
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const { rows } = await pool.query("select now()");
+```
+
+```javascript Node.js (postgres)
+import postgres from "postgres";
+
+// DATABASE_URL="postgresql://<username>:<password>@<host>:<port>/<database>?sslmode=verify-full&sslrootcert=loja-ca.crt"
+const sql = postgres(process.env.DATABASE_URL);
+const rows = await sql`select now()`;
+```
+
+```python Python
+import os, psycopg
+
+# DATABASE_URL="postgresql://<username>:<password>@<host>:<port>/<database>?sslmode=verify-full&sslrootcert=loja-ca.crt"
+with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
+    rows = connection.execute("select now()").fetchall()
+```
+
+```bash Terminal
+psql "postgresql://<username>:<password>@<host>:<port>/<database>?sslmode=verify-full&sslrootcert=loja-ca.crt"
+```
+
+</CodeGroup>
+
+Se a sua biblioteca recebe o certificado no código, e não no endereço, use o endereço sem os parâmetros de SSL e passe o conteúdo do arquivo:
+
+```javascript
+import fs from "node:fs";
+import pg from "pg";
+
+const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { ca: fs.readFileSync("loja-ca.crt", "utf8") },
+});
+```
+
+<Warning>
+  Não use `rejectUnauthorized: false`. Ele criptografa a conexão, mas deixa de conferir se do outro lado está mesmo o seu banco.
+</Warning>
+
+| Mensagem | O que fazer |
+| --- | --- |
+| `unable to verify the first certificate` | O endereço tem `sslmode=require`, mas falta o certificado. Troque por `sslmode=verify-full&sslrootcert=loja-ca.crt`. |
+| `ENOENT: no such file or directory` | A aplicação não achou o arquivo. Confira o nome e a pasta de onde ela roda. |
+| `does not match certificate's altnames` | Conecte pelo `host` que aparece no painel, e não por um IP ou outro nome. |
+
+Cada banco tem o seu próprio certificado: com dois bancos, baixe os dois arquivos.
+
 ## Mudando
 
 - **Nome ou memória:** [`PUT /v1/databases/{databaseId}`](/api-reference/endpoint/v1/databases/update). Uma mudança de memória só vale na próxima vez que o banco for iniciado, parado ou reiniciado, e `restartRequired` fica `true` até lá.
